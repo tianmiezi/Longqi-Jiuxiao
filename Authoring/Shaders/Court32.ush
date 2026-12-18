@@ -1,0 +1,83 @@
+// Single-pass mobile transfer of Surface + Hall. Cell contains the authored
+// pattern coordinates. Vertex alpha is offline visibility toward the key.
+float3 delta=(P-Eye)*.01;
+float metres=max(.01,length(delta));
+float3 v=delta/metres;
+float3 N=cross(ddx(delta),ddy(delta));
+N*=rsqrt(max(1.e-11,dot(N,N)));
+N*=dot(N,v)>0.?-1.:1.;
+float3 local=P*.01-float3(-24200.,13000.,0.);
+float3 q=float3(dot(local.xy,float2(.9743701,.2249511)),dot(local.xy,float2(-.2249511,.9743701)),local.z);
+float3 D=normalize(float3(.4709,-.4393,.764));
+float noon=saturate(dot(D,N));
+float up=saturate(.47+.57*N.z);
+float rim=1.-saturate(-dot(v,N));
+float edge=rim*rim;
+float spec=pow(saturate(dot(reflect(-D,N),-v)),19.);
+float id=floor(Kind.x+.5);
+float3 col=pow(saturate(Base.rgb),2.08);
+float2 uvRock=q.xy*float2(.088,.117)+q.z*float2(.056,.083);
+float4 veins=Texture2DSample(Stone,StoneSampler,uvRock);
+float2 shaft=q.xy-q.z*float2(.4712,-.699);
+float4 glint=Texture2DSample(Wave,WaveSampler,shaft*.038+T*float2(.019,-.023));
+float4 reef=Texture2DSample(Wave,WaveSampler,shaft.yx*.011+T*float2(-.012,.004));
+float nearDetail=1.-smoothstep(65.,285.,metres);
+float grain=veins.g-.5;
+float patch=smoothstep(.15,.89,reef.g+.28*reef.a);
+float net=smoothstep(.51,.86,glint.a+.17*reef.a);
+// Shafts pass through the open oculus above the disc and the missing
+// panels of the hall roof. Use the same world-space footprints in the fog.
+float2 seal=shaft-float2(111.,-120.);
+float2 breach=shaft-float2(111.,108.);
+float2 well=shaft-float2(145.,219.);
+float focus32=exp(-dot(seal,seal)*.00048)+exp(-dot(breach,breach)*.00020)+exp(-dot(well,well)*.00031);
+float key=.31+.69*SunVis;
+float glaze=(.52+.83*patch+1.06*net+.81*focus32)*key;
+float3 glow=0.;
+[branch]if(id==0. || id==1. || id==9. || id==16.) {
+    col*=.80+grain*.66*nearDetail;
+    if(id==0.){
+       float fissure=1.-smoothstep(.011,.063,abs(veins.g+veins.b*.34-.505));
+       col*=1.09-.36*fissure;
+       col+=float3(.028,.054,.064)*up*grain;
+    }
+    col=lerp(col,float3(.041,.12,.1),.19*veins.b*nearDetail);
+    if(id==1.||id==16.){
+       float2 tile=abs(frac(Cell.xy)-.5);
+       float joint=smoothstep(.464,.5,max(tile.x,tile.y));
+       col*=1.-.33*joint*nearDetail;
+    }
+} else if(id==2.||id==8.||id==15.||id==17.){
+    float vein=1.-smoothstep(.013,.095,abs(veins.r+grain*.36-.45));
+    col=lerp(col,float3(.84,.98,.89),vein*nearDetail*.21);
+    glow=col*float3(.116,.172,.155)+(.105*edge+.48*spec)*key*float3(.69,.96,.86);
+    if(id==2.)glow+=float3(.094,.131,.119)*focus32*(.48+.52*up);
+} else if(id==3.||id==4.||id==14.){
+    col=lerp(col,float3(.04,.238,.2),.21*nearDetail*veins.b);
+    glow=col*(id==4.?1.05:.49)*(.51+edge+.49*noon)+float3(1.,.65,.22)*(.07*edge+spec*.89)*key;
+} else if(id==5.||id==6.||id==7.){
+    col*=.90+grain*.43*nearDetail;
+    glow=col*(.16+.24*edge)+float3(.19,.39,.31)*spec*key;
+} else if(id==10.||id==11.||id==13.){
+    glow=col*(1.8+1.1*edge)+.15*float3(.84,.66,.29);
+} else if(id>=21.){
+    glow=col*(.19+.38*edge+(id==25.?.42:.0));
+}
+float3 ambient=float3(.148,.239,.288)*(1.21-.44*up);
+float3 keyLight=float3(.964,1.,.917)*glaze*(.34+1.19*noon+.31*up)*(.48+.52*up);
+// Pool the blue bounce under the eaves. Preserve the red lacquer and
+// bronze trim under the blue green extinction on both sides of the gate.
+float entryLight=exp(-.00018*dot(q.xy-float2(.0,258.),q.xy-float2(.0,258.)));
+float3 underRoof=float3(.017,.143,.186)*entryLight*(.31+.69*up);
+float3 surface=max(.0,col*(ambient+keyLight+underRoof*2.4)+glow+underRoof*.22);
+surface/=1.+max(0.,surface-.56)*1.24;
+// Same underwater boundary radiance as the background, in the court frame.
+float beam32=saturate(dot(v,normalize(float3(.4709,-.4393,.764))));
+float3 lagoon32=lerp(float3(.0016,.016,.037),float3(.022,.212,.312),smoothstep(-.46,.94,v.z));
+lagoon32+=float3(.036,.117,.119)*pow(beam32,5.)+float3(.16,.33,.32)*pow(beam32,37.);
+float3 clear32=exp(-float3(.00472,.00296,.00298)*metres*(.91+.15*patch));
+clear32*=1.-smoothstep(736.,1095.,metres);
+float3 wet=surface*clear32+lagoon32*(1.-clear32)*float3(.79,.98,1.14);
+wet+=float3(.018,.088,.109)*entryLight*(1.-clear32)*exp(-.003*metres);
+float3 deep=lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),smoothstep(-.28,.89,v.z));
+return lerp(lerp(deep,surface,exp(-.015*metres)),wet,Basin.x);

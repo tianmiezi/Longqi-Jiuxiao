@@ -105,7 +105,7 @@ enum ERow : uint8 {
  Boot27=100,
  Set27=101,
  Lands27=102,
- Foot27=103,
+ Foot27=103, Court32=103,
  HelpA27=104,
  MapNote27=105,
  WildSites27=106, Stag27=107,

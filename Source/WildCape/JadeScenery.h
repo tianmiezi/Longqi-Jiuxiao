@@ -48,6 +48,11 @@ struct FJadeScenery {
  UMaterialInstanceDynamic *Shore22=nullptr,*Cascade22=nullptr,*Inland21=nullptr,*Grotto=nullptr,*Terrain=nullptr,*Crest=nullptr,*Swell=nullptr,*Sky=nullptr,*Grove=nullptr,*Mist=nullptr,*Earth=nullptr,*StarInk=nullptr;
  UMaterialInterface* Ink=nullptr;
  UMaterialInstanceDynamic* Wild27=nullptr;
+ TSharedPtr<struct FJadeCourt32> Court32;
+ float BasinWeight32=0.f;
+ UMaterialInstanceDynamic *Stone32=nullptr,*Swim32=nullptr;
+ void UpdateCourt32(Eastern::FCloudDragon& dragon,const FVector& eye,bool enterNow);
+ void ReleaseCourt32();
  TArray<TWeakObjectPtr<UProceduralMeshComponent>> Pod27;
  int Live27=0,FarWild28=0;
  // Additional lift/dive when the rider enters an animal's flight line.

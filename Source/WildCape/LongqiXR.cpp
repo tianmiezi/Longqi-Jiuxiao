@@ -218,9 +218,10 @@ void ALongqiXR::BeginPlay(){
  if(FParse::Param(args,TEXT("XRStandard")))CompactPreset=false;
  if(auto* gm=GetWorld()->GetAuthGameMode()){
     const auto spot=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Landing"));
-    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,17);
+    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,18);
     if(UGameplayStatics::HasOption(gm->OptionsString,TEXT("Calm22")))LowMotion22=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Calm22"))==TEXT("1");
     MenuTestStart=!UGameplayStatics::HasOption(gm->OptionsString,TEXT("Cabin"));
+    if(!MenuTestStart)Intro=false;
     if(UGameplayStatics::HasOption(gm->OptionsString,TEXT("Compact")))CompactPreset=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Compact"))==TEXT("1");
  }
  if(Atlas)Journey=SpawnPoint==6;
@@ -285,6 +286,9 @@ void ALongqiXR::BeginPlay(){
     UE_LOG(LogTemp,Display,TEXT("XR_RIDER21 spine_m=%.2f eye_m=%s neck_mount=%d world_scale=100"),Spirit->SkinSpan()*Spirit->BodyScale,*Spirit->RiderEye().ToString(),int(Spirit->Ride.Enabled));
  }
  SetupCabin();
+ const bool quote32=Checking&&Simulate&&FParse::Param(args,TEXT("XRPrologue32"));
+ if(Basic26&&Intro&&!Empty&&!FParse::Param(args,TEXT("XRDirect"))&&(quote32||
+    ((!Checking||RuntimeTest)&&(RequireHmd||UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled()))))SetupVerse32();
  // The standalone standard profile uses native eyes. XRBuffer80 changes
  // only eye density for comparison while keeping the exact same content.
 #if PLATFORM_ANDROID
@@ -383,7 +387,8 @@ void ALongqiXR::MountAfterFlight(){
  const bool riding=s.Enabled&&s.Valid;
  const FRotator course=riding?FRotator(s.Elevation,s.Heading,0.):FRotator(0.,dragon.Yaw,0.);
  const FVector centre=dragon.Portable?dragon.Head-JadeField::DrawOrigin(dragon.Head):dragon.Head;
- const FVector eye=centre+(riding?s.Eye:course.RotateVector(dragon.RiderEye()));
+ FVector eye=centre+(riding?s.Eye:course.RotateVector(dragon.RiderEye()));
+ if(dragon.CourtClear32&&eye.Z< -28.)dragon.CourtClear32(eye,1.5);
  Seat->SetRelativeLocationAndRotation(eye*100.,course);
  if(Crown&&Crown->IsVisible())Crown->SetWorldLocationAndRotation((centre+(riding?s.Nose:FVector::ZeroVector))*100.,riding?s.Skull:course.Quaternion());
  if(riding&&Crown&&!HiddenSkull22.IsEmpty()&&Crown->IsVisible()){
@@ -553,7 +558,7 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
    LeftHand->CurrentTrackingStatus==ETrackingStatus::Tracked&&RightHand->CurrentTrackingStatus==ETrackingStatus::Tracked))
    &&!span.ContainsNaN()&&span.Size2D()>=14.&&span.Size()<155.&&span.Y>7.;
  LastTwist=Tracking?BankInput(span):0.;
- if(Background||HeadsetOff){Steer=0.;ForgetClasp26();return;}
+ if(Background||HeadsetOff){VerseLast32=FPlatformTime::Seconds();Steer=0.;ForgetClasp26();return;}
  // A headset can appear after BeginPlay. Never consume a missing first
  // pose as a calibration, or start the course while the runtime warms up.
  const bool hmd=UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled();
@@ -585,14 +590,27 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
  if(!Aligned){
     AlignEyes();
     if(!Aligned)return;
-    const bool greet=Intro&&(!Checking||RuntimeTest)&&hmd&&!Empty&&!FParse::Param(FCommandLine::Get(),TEXT("XRDirect"));
+    const bool greet=Intro&&!Empty&&!FParse::Param(FCommandLine::Get(),TEXT("XRDirect"))&&
+       (((!Checking||RuntimeTest)&&hmd)||(Checking&&Simulate&&VersePanel32));
     Intro=false;
     if(AwaitFirstPose||greet){
        AwaitFirstPose=false;
        SetHold(greet);
-       if(greet){Welcome=true;OpenCabin();AwaitRelease=true;return;}
+       if(greet){
+          Welcome=true;OpenCabin();AwaitRelease=true;
+          if(VersePanel32&&Panel){
+             FRotator forward=Panel->GetRelativeRotation();
+             const FVector centre=Panel->GetRelativeLocation()-forward.Vector()*165.;
+             forward.Pitch+=3.;
+             VersePanel32->SetRelativeLocationAndRotation(centre,forward);
+             VerseAt32=0.;VerseLast32=FPlatformTime::Seconds();
+             UE_LOG(LogTemp,Display,TEXT("XR_PROLOGUE32 aligned"));
+          }
+          return;
+       }
     }
  }
+ if(VerseAt32>=0.&&TickVerse32(dt))return;
  bool useTracking=hmd||GripDemo26;
 #if WITH_EDITOR
  useTracking|=Probe27||RouteTest27;
@@ -986,7 +1004,16 @@ void ALongqiXR::Validate(double dt){
     if(MenuCheck){
        const bool sites=FParse::Param(FCommandLine::Get(),TEXT("XRSitesTest22"));
        const bool visit=FParse::Param(FCommandLine::Get(),TEXT("XRVisit27"));
-       test(!MenuTestStart&&Atlas&&SpawnPoint==(visit?14:sites?10:2)&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
+       const bool court=FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
+       test(!MenuTestStart&&Atlas&&SpawnPoint==(court?18:visit?14:sites?10:2)&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
+#if WITH_EDITOR
+       if(court&&FParse::Param(FCommandLine::Get(),TEXT("XRCourtRide32"))){
+          const FVector rel=Spirit?Spirit->Head-FVector(-24200.,13000.,0.):FVector::ZeroVector;
+          const double run=rel.Y*.9743700647852352-rel.X*.224951054343865;
+          test(Spirit&&Spirit->CourtClear32&&run<15.&&FMath::Abs(rel.Z+219.4)<9.,TEXT("passed_jade_oculus"));
+          UE_LOG(LogTemp,Display,TEXT("XR_PASS32 y=%.3f z=%.2f"),run,rel.Z);
+       }
+#endif
     }
     if(TourTest)test(LapNumber>=1&&((Journey&&(Seen&127)==127)||(!Journey&&(Seen&15)==15)||LoopRoute),TEXT("required_route"));
     SaveTimings();

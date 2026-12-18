@@ -228,6 +228,9 @@ void ALongqiXR::StepPortable(double dt){
          case 15:start={18114.,-3872.,-17.1};yaw=193.;break;
          case 16:start={18324.,-3605.,-24.5};yaw=196.;break;
          case 17:start={10272.,10114.,16.8};yaw=201.;break;
+         // PC chamber axis is rotated 13 degrees. Look through the
+         // carved disk, with space to accelerate before the opening.
+         case 18:start={-24219.19,13118.55,-219.4};yaw=-77.;break;
        }
        if(start.Z==0.)start.Z=FMath::Max(JadeField::Water(start.X,start.Y),double(JadeField::Bed(start.X,start.Y)))+13.;
        UE_LOG(LogTemp,Display,TEXT("XR_DEPART stop=%d location=%s surface=%.2f water=%.2f"),
@@ -272,7 +275,7 @@ void ALongqiXR::StepPortable(double dt){
     }
 #endif
     d.Place(start,yaw,tip);
-    if(Atlas&&(SpawnPoint==10||(SpawnPoint>=13&&SpawnPoint<=16))&&start.Z< -1.){
+    if(Atlas&&(SpawnPoint==10||SpawnPoint==18||(SpawnPoint>=13&&SpawnPoint<=16))&&start.Z< -1.){
        d.Travel(ETravel::Dive);d.Swim=d.Sub=1.;d.SeekingDepth=false;
        d.DiveDepth=-start.Z;d.Head=start;
     }
@@ -289,7 +292,12 @@ void ALongqiXR::StepPortable(double dt){
     if(!land.Born)d.HidePortableSkin=false;
     d.Ride.Guided22=Guided&&Journey;
     d.Ride.Stable27=Basic26;
-    if(Atlas&&SpawnPoint>=12&&SpawnPoint<=17)d.Speed=d.Desired=0.;
+    if(Atlas&&SpawnPoint>=12&&SpawnPoint<=18)d.Speed=d.Desired=0.;
+    if(Atlas&&SpawnPoint==18){
+       land.WaterTint=1.;land.WasUnder=true;
+       land.UpdateCourt32(d,start,true);
+       d.Prime();
+    }
 #if WITH_EDITOR
     if(Probe27)d.Speed=d.Desired=0.;
 #endif
@@ -345,6 +353,11 @@ void ALongqiXR::StepPortable(double dt){
 #endif
  d.Ride.Guided22=Guided&&Journey;
 #if WITH_EDITOR
+ if(Checking&&Simulate&&SpawnPoint==18&&FParse::Param(FCommandLine::Get(),TEXT("XRCourtRide32"))){
+    command={};
+    command.Grip27=CheckFrame>28;command.GripPace31=1;command.GripStart31=CheckFrame==29;
+    if(WantCapture&&CheckFrame>216&&CheckFrame%45==0)Snap(CheckFrame);
+ }
  if(Checking&&Simulate&&FParse::Param(FCommandLine::Get(),TEXT("XRHold22"))){
     d.Speed=d.Desired=0.;d.Clock+=dt;
     if(FParse::Param(FCommandLine::Get(),TEXT("XRColumn22"))){
@@ -633,6 +646,7 @@ void ALongqiXR::DrawPortable(double dt){
        PilotTime,*Segment.ToString(),d.Ride.Guided22,LowMotion22,int(d.Mode),d.Speed,d.Head.Z,d.Head.X,d.Head.Y,d.Ride.Elevation,land.Grade22);
  if(Record&&CheckFrame%96==47)UE_LOG(LogTemp,Display,TEXT("XR_CULL20 phase=%s visible=%d/%d skinned=%d/%d active_faces=%d/%d"),
     *Segment.ToString(),d.PoseRegions,d.Train.Num(),d.PoseVerts,d.MobileVerts,d.PoseFaces,d.MobileFaces);
+ if(land.Atlas)land.UpdateCourt32(d,eye,false);
  land.Render(eye,d.Yaw,PilotTime,dt,Under);
 #if WITH_EDITOR
  // Magnify the real sky shader for material inspection only. The live

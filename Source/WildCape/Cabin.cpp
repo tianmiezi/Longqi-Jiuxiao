@@ -67,6 +67,7 @@ void ALongqiXR::OpenCabin(){
  Panel->SetVisibility(true);
 }
 #include "Cabin27.inl"
+#include "Prologue32.inl"
 void ALongqiXR::DrawCabin(){
  if(!Panel||!Held)return;
  if(Basic26){ProjectMenu27();return;}
@@ -209,6 +210,7 @@ void ALongqiXR::Decide(int id){
     case Row::Display27:MenuMode27(4);return;
     case Row::Detail27:MenuMode27(8);return;
     case Row::Keys:MenuMode27(3);return;
+    case Row::Court32:LoadRoute(TEXT("World"),18);return;
     case Row::Estuary27:LoadRoute(TEXT("World"),11);return;
     case Row::Quit:MenuMode27(9);return;
     case Row::QuitNow27:id=Row::Quit;break;
@@ -307,12 +309,17 @@ void ALongqiXR::CheckMenu(int i){
     if(i==frame||i==frame+2)pc->InputKey(FInputKeyEventArgs::CreateSimulated(
        FKey(key),i==frame?IE_Pressed:IE_Released,i==frame?1.f:0.f));
  };
- click(TEXT("LongqiNeo_Right_B_Click"),14);
 #if WITH_EDITOR
- if(FParse::Param(FCommandLine::Get(),TEXT("XRSitesTest22"))){
+ const bool court32=FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
+ if(!court32)
+#endif
+    click(TEXT("LongqiNeo_Right_B_Click"),14);
+#if WITH_EDITOR
+ if(court32&&(i==180||i==217))Snap(i);
+ if(court32||FParse::Param(FCommandLine::Get(),TEXT("XRSitesTest22"))){
     // Inject the mapped controller events instead of invoking Decide().
     // Toggle the comfort option, return to the atlas and take the last stop.
-    if(i>=24&&Held&&!Choices.IsEmpty()&&!LoadRequested){
+    if(i>=(court32?224:24)&&Held&&!Choices.IsEmpty()&&!LoadRequested){
        int wanted=Page==2?(LowMotion22?Row::Return:Row::CalmOff):
                   Page==1?Row::Coral:LowMotion22?Row::Atlas:Row::Options;
        if(Basic26){
@@ -323,6 +330,7 @@ void ALongqiXR::CheckMenu(int i){
           if(Page==5)wanted=visit?Row::WildSites27:Row::Coral;
           if(Page==10)wanted=Row::Pod27;
        }
+       if(court32)wanted=Page==1?Row::Court32:Row::Atlas;
        int pick=Choices.Find(uint8(wanted));
        if(pick<0){UE_LOG(LogTemp,Error,TEXT("XR_CHECK_FAIL menu22 target=%d page=%d"),wanted,Page);AnyFailed=true;return;}
        const int phase=i%8;

@@ -3,7 +3,51 @@ float r=length(offset);
 float3 v=normalize(offset);
 float3 origin=Eye*.01;
 float3 sun=normalize(Sun);
+// The proxy sphere is a ray generator, never the actual cloud front.
+// Stop at the opaque surface in this eye. Scene depth is view-axis cm,
+// r is radial metres at the shell. Their ratio also handles oblique rays.
+float opaqueCm31=SceneCm;
+#if MOBILE_MULTI_VIEW && !MOBILE_DEPTHFECTH
+ // In the non-subpass fallback the generic material SceneDepth node
+ // selects array layer zero. Address the current eye explicitly.
+ opaqueCm31=CalcSceneDepth(SvPositionToBufferUV(Parameters.SvPosition),GetViewId(Parameters));
+#endif
+float reach31=(opaqueCm31>0. && opaqueCm31<1.e9)?
+     min(75.,r*(opaqueCm31/max(1.,ShellCm))*.001):75.;
+float end31=max(.0,reach31-.008-.003*reach31);
 [branch] if(Zone.x>.001){
+ [branch] if(Basin.x>.001){
+    // Project the broken eaves into sunlight. Stop at the first visible
+    // surface (including the mount), never overlay near geometry.
+    float limit=min(255.,reach31*1000.);
+    float3 court=origin-float3(-24200.,13000.,0.);
+    float3 site=float3(dot(court.xy,float2(.9743701,.2249511)),dot(court.xy,float2(-.2249511,.9743701)),court.z);
+    float3 dir=float3(dot(v.xy,float2(.9743701,.2249511)),dot(v.xy,float2(-.2249511,.9743701)),v.z);
+    float2 slope=float2(.4712,-.699);
+    float entry=0.;
+    float silt32=0.;
+    [unroll]for(int h=0;h<4;h++){
+       float stride=limit*(.07+.135*h+.032*h*h);
+       float3 pt=site+dir*stride;
+       float2 w=pt.xy-slope*pt.z;
+       float2 a=w-slope*158.-float2(0.,224.);
+       float roof=(1.-smoothstep(124.,167.,abs(a.x)))*(1.-smoothstep(72.,102.,abs(a.y)));
+       roof*=(1.-smoothstep(-179.,-149.,pt.z))*(1.-smoothstep(14.,57.,a.x+.47*a.y));
+       float4 irradiance=Texture2DSampleLevel(Tuft,TuftSampler,w*float2(.0037,.0063)+float2(.0014,-.0018)*T,1.5);
+       float dist32=exp(-.0086*stride)*(1.-.84*roof);
+       float coarse=irradiance.r+.32*irradiance.b;
+       float gate=abs(.68*w.x+.37*w.y-141.+10.*coarse);
+       float splitH=abs(.62*w.x-.48*w.y-62.+10.*coarse);
+       float2 seal=(w-float2(111.,-120.))*float2(.025,.019);
+       float2 well=(w-float2(145.,219.))*.018;
+       float cut=.49*exp(-gate*.14)+.632*exp(-splitH*.087);
+       silt32+=dist32*(cut+.89*exp(-dot(seal,seal))+.79*exp(-dot(well,well)))*(.63+.57*coarse);
+       entry+=smoothstep(.43,.74,coarse)*dist32;
+    }
+    float look=saturate(.46+.54*dot(dir,float3(.36,-.534,.764)));
+    float a32=(entry*(.011+.037*look*look)+silt32*(.041+.053*look))*smoothstep(18.,96.,limit);
+    return float4(float3(.218,.643,.72),lerp(.029,min(.264,a32),Basin.x)*Zone.x);
+ }
  // Sum focused light through the moving surface at increasing path lengths.
  float shafts=0.;
  float2 flow=origin.xy+origin.z*float2(-.823,.449);
@@ -23,18 +67,6 @@ float3 sun=normalize(Sun);
 // ray, never composited as transparent planes at a fixed elevation.
 float height=FrameKm.x;
 float blend=smoothstep(.96,1.78,height)*(1.-smoothstep(17.6,26.2,height));
-// The proxy sphere is a ray generator, never the actual cloud front.
-// Stop at the opaque surface in this eye. Scene depth is view-axis cm,
-// r is radial metres at the shell. Their ratio also handles oblique rays.
-float opaqueCm31=SceneCm;
-#if MOBILE_MULTI_VIEW && !MOBILE_DEPTHFECTH
- // In the non-subpass fallback the generic material SceneDepth node
- // selects array layer zero. Address the current eye explicitly.
- opaqueCm31=CalcSceneDepth(SvPositionToBufferUV(Parameters.SvPosition),GetViewId(Parameters));
-#endif
-float reach31=(opaqueCm31>0. && opaqueCm31<1.e9)?
-     min(75.,r*(opaqueCm31/max(1.,ShellCm))*.001):75.;
-float end31=max(.0,reach31-.008-.003*reach31);
 [branch]if(end31<.076)return float4(.0,.0,.0,.0);
 float low=1.32,top=15.4;
 float inv=(v.z<.0?-1.:1.)/max(.00001,abs(v.z));
@@ -44,6 +76,9 @@ float through=min(end31,min(leave,enter+15.63));
 float lengthKm=through-enter;
 [branch]if(lengthKm<.0001||blend<.001||enter>49.)return float4(.0,.0,.0,.0);
 float3 rayBase=float3(origin.xy*.001,height);
+// A far bank cannot behave like a zero-distance fog curtain. The first
+// metres are intentionally clear in every direction, also above sea level.
+float clearance32=smoothstep(1.4,3.7,height)*(1.-smoothstep(4.15,6.65,height));
 float3 accum=.0;
 float trans=1.;
 float2 wind=T*float2(-.00028175,.00010516);
@@ -104,10 +139,13 @@ float2 flow25=wind*50.4;
       }
       float ambient=saturate(.51*raw.b+.30*raw.a+.19*h+.073*detail+.61*selfLight);
       float sunlight=saturate(.90*raw.g+.10*raw.a+selfLight*.92-.081*detail);
-      float distanceFade=(1.-smoothstep(11.2,17.5,t))*smoothstep(.056,.235,t);
+      float distanceFade=(1.-smoothstep(10.45,16.8,t))*smoothstep(.12,.52+.31*clearance32,t);
+      // Preserve the colour and depth of the next lobe during a crossing.
+      distanceFade*=lerp(.52,.93,smoothstep(.81,3.86,t));
+      distanceFade*=1.-.25*clearance32;
       // Give a shallow buffer of clear air to the nearest rock or tree.
       distanceFade*=smoothstep(.0,.036,end31-t);
-      float optical=1.-exp2(-2.31*max(.0,density-.009)*width*distanceFade);
+      float optical=1.-exp2(-2.14*max(.0,density-.024)*width*distanceFade);
       float3 env=lerp(float3(.041,.073,.143),float3(.346,.461,.627),ambient);
       float3 bank=env*(1.-.29*sunlight)+key*(.718*sunlight+.136*ambient);
       // Forward scattering lights a narrow edge while self-shadow remains
@@ -141,7 +179,10 @@ rimWeight*=smoothstep(14.5,24.,end31);
    float3 state23=cloud23.gba/max(.026,cloud23.r);
    float fog23=1.-exp2(-2.36*state23.z);
    float3 color23=lerp(float3(.086,.142,.231),float3(.311,.427,.584),state23.y)+.744*state23.x*key;
-   float opacity23=cloud23.r*rimWeight*(.91+.09*state23.x);
+   // Haze attenuates the remote bank, particularly for very long
+   // horizontal paths. Local optical depth is integrated only once.
+   float age32=smoothstep(.08,.6,state23.z);
+   float opacity23=cloud23.r*rimWeight*(.76+.08*state23.x)*lerp(.90,.46,age32);
    accum+=trans*opacity23*lerp(color23,aerial,fog23*.73);
    trans*=1.-opacity23;
 }

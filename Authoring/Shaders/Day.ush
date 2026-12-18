@@ -6,7 +6,13 @@ float mu=saturate(dot(view,key));
 float z=view.z;
 [branch] if(Zone.x>.995){
  float ca=smoothstep(-.28,.89,z);
- return lerp(lerp(float3(.0016,.051,.097),float3(.061,.34,.429),ca),lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),ca),smoothstep(31.,126.,-Eye.z*.01));
+ float3 v=view;
+ // Same underwater boundary radiance as the background, in the court frame.
+float beam32=saturate(dot(v,normalize(float3(.4709,-.4393,.764))));
+float3 lagoon32=lerp(float3(.0016,.016,.037),float3(.022,.212,.312),smoothstep(-.46,.94,v.z));
+lagoon32+=float3(.036,.117,.119)*pow(beam32,5.)+float3(.16,.33,.32)*pow(beam32,37.);
+ float3 offshore=lerp(lerp(float3(.0016,.051,.097),float3(.061,.34,.429),ca),lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),ca),smoothstep(31.,126.,-Eye.z*.01));
+ return lerp(offshore,lagoon32,Basin.x);
 }
 // The orbital surface will cover these sky samples completely.
 [branch] if(FrameKm.x>25.2 && z+Light.z<-.007)return float3(.004,.012,.035);

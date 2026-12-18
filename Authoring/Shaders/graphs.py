@@ -37,12 +37,20 @@ if choose('inland'):
  done()
 if choose('sky'):
  make('M_Vault')
- main_rgb('Day',dict(Optics=tex('Vault25'),Mantle=tex('Mantle'),FrameKm=vec('FrameKm'),HomeX=vec('HomeX'),HomeY=vec('HomeY'),HomeZ=vec('HomeZ'),P=pos(),Eye=eye(),Zone=vec('Atmosphere'),Region=vec('Region'),Light=vec('Exposure'),PoleDir=var('Pole',(.284,-.472,.834)),Solar=var('Sun',(.34,.706,.628)),MoonDir=var('Moon',(.496,-.71,.482)),Lunar=tex('Lunar27'),LunaEast=vec('LunaEast'),LunaUp=vec('LunaUp'),T=clock(),Night=tex('Infinity'),Chord=tex('Transmission22'),Incident=tex('Incident22'),Cloud=tex('Daylight'),Weather=tex('Weather')))
+ main_rgb('Day',dict(Basin=vec('Basin32'),Optics=tex('Vault25'),Mantle=tex('Mantle'),FrameKm=vec('FrameKm'),HomeX=vec('HomeX'),HomeY=vec('HomeY'),HomeZ=vec('HomeZ'),P=pos(),Eye=eye(),Zone=vec('Atmosphere'),Region=vec('Region'),Light=vec('Exposure'),PoleDir=var('Pole',(.284,-.472,.834)),Solar=var('Sun',(.34,.706,.628)),MoonDir=var('Moon',(.496,-.71,.482)),Lunar=tex('Lunar27'),LunaEast=vec('LunaEast'),LunaUp=vec('LunaUp'),T=clock(),Night=tex('Infinity'),Chord=tex('Transmission22'),Incident=tex('Incident22'),Cloud=tex('Daylight'),Weather=tex('Weather')))
  done()
 if choose('sky') or choose('cloud31'):
  make('M_CloudSail',u.BlendMode.BLEND_TRANSLUCENT)
- dual('Clouds',dict(SceneCm=node('SceneDepth',-1570,506),ShellCm=node('PixelDepth',-1570,594),Budget=vec('Budget22'),FrameKm=vec('FrameKm'),Tuft=tex('Daylight'),Erosion=tex('Froth25'),Column=tex('Vapour25'),Edge=tex('WeatherEdge25'),P=pos(),Eye=eye(),T=clock(),Sun=vec('Sun'),Deck=vec('Deck'),Bridge=vec('Bridge'),Zone=vec('Atmosphere')))
+ dual('Clouds',dict(Basin=vec('Basin32'),SceneCm=node('SceneDepth',-1570,506),ShellCm=node('PixelDepth',-1570,594),Budget=vec('Budget22'),FrameKm=vec('FrameKm'),Tuft=tex('Daylight'),Erosion=tex('Froth25'),Column=tex('Vapour25'),Edge=tex('WeatherEdge25'),P=pos(),Eye=eye(),T=clock(),Sun=vec('Sun'),Deck=vec('Deck'),Bridge=vec('Bridge'),Zone=vec('Atmosphere')))
  done()
+if choose('court32'):
+ for motion32 in (False,True):
+  make('M_Swim32' if motion32 else 'M_Court32')
+  p=pos();t=clock();uv=coords();uv1=node('TextureCoordinate',-1450,670,coordinate_index=1)
+  if motion32:target(custom('Court fauna',read12('Swim32'),dict(Pt=p,Tick=t,Kind=uv,Cell=uv1,Diver=vec('Diver32')),3,750),'','WORLD_POSITION_OFFSET')
+  base=colour()
+  main_rgb('Court32',dict(P=p,Eye=eye(),Kind=uv,Cell=uv1,Base=base,SunVis=(base,'A'),T=t,Basin=vec('Basin32'),Wave=tex('Tide'),Stone=tex('Granite23')))
+  done()
 if choose('dragon'):
  make('M_Pearl')
  main_rgb('Jade',dict(P=pos(),Eye=eye(),Base=colour(),Zone=vec('Atmosphere'),Sun=vec('Sun'),Data=coords(),N=node('PixelNormalWS',-1440,322),Patina=tex('Weather'),Wear=tex('Crags'),Scute=tex('Scute19')))

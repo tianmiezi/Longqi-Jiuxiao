@@ -303,7 +303,10 @@ void FJadeScenery::Initialize(AActor* owner,USceneComponent* parent,UMaterialInt
  Mist=material(TEXT("CloudSail"));
  Earth=material(TEXT("Planet"));
  StarInk=material(TEXT("DistantStars"));
- if(Atlas){Wild27=material(TEXT("Wild27"));StartWild27();}
+ if(Atlas){
+    Wild27=material(TEXT("Wild27"));StartWild27();
+    Stone32=material(TEXT("Court32"));Swim32=material(TEXT("Swim32"));
+ }
  UE_LOG(LogTemp,Display,TEXT("XR_SURVEY23 transmission=128 incident=128 low=1320 base=3540 top=10500 volume=504x504x64 max=15400 cards=0 volumetric25=1"));
  SkyLayers();
  SkyVault();
@@ -719,7 +722,11 @@ void FJadeScenery::Render(const FVector& eye,double yaw,double seconds,double dt
     Sheets->SetWorldLocation((eye-LocalOffset)*100.);
     // Increase ray baseline with altitude so rebasing to 98 km cannot
     // quantise the phase of the distant weather per eye.
-    const double scale=1.+9.*Ease(11120.,14900.,z)+32.*(1.-Ease(1400.,3060.,z));
+    // The normal ocean only needs a distant light veil. In the palace
+    // the shafts must also reach the disc and stairs 20-200 metres away.
+    // Bring the ray shell ahead of them and still depth-test the rider.
+    const double scale=1.+9.*Ease(11120.,14900.,z)+32.*(1.-Ease(1400.,3060.,z))*
+       (1.-Ease(.0,.58,double(BasinWeight32)));
     Sheets->SetWorldScale3D(FVector(scale));
  }
  if(showMist){
@@ -893,6 +900,7 @@ void FJadeScenery::Effects(const Eastern::FCloudDragon& d,double time){
  }
 }
 void FJadeScenery::End(){
+ ReleaseCourt32();
  for(auto p:Pod27)if(p.IsValid())p->DestroyComponent();
  Live27=0;Pod27.Reset();
  for(auto& cell:Woods)for(auto part:cell.Value.Patches)if(part.IsValid())part->DestroyComponent();

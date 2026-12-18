@@ -67,6 +67,12 @@ private:
  int32 TargetStop=0;
  void HomePage();
  void SetupCabin();
+ // One tracked, world-stable title at launch. Map travel must not replay it.
+ UPROPERTY() TObjectPtr<UProceduralMeshComponent> VersePanel32;
+ UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> VerseInk32;
+ double VerseAt32=-1.,VerseLast32=0.;
+ void SetupVerse32();
+ bool TickVerse32(double dt);
  void DrawCabin();
  void OpenCabin();
  void DoCabinInput(APlayerController* pc);

@@ -102,6 +102,7 @@ struct FCloudDragon {
  FOrbitPath SpacePath;
  // Shared locomotion. The rider never writes an HMD pose into LookYaw or LookPitch.
  FControls Rider{};
+ TFunction<void(FVector&,double)> CourtClear32;
  bool InHeadset=false,Portable=false,HidePortableSkin=false,RiderStrike=false,RiderVox=false,RiderSlash=false,VoxPressed=false,SlashPressed=false;
  double ComfortLimit=0.;
 

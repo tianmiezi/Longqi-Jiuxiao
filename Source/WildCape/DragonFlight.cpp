@@ -1091,6 +1091,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
  Express(c,dt);
  if(!Trunks.IsEmpty()&&(Mode==M::Air||Mode==M::Walk||
       ((Mode==M::Swim||Mode==M::Dive)&&Head.Y>591.&&Head.Y<1935.&&FMath::Abs(Head.X)<1970.)))GlidePastTrees(previous);
+ if(CourtClear32&&Head.Z< -28.)CourtClear32(Head,4.35);
  Trace(previous,previousRoll);
  Unfurl=FMath::Max(0.,Unfurl-(Head-previous).Size()/BodyScale);
  Gait=FMath::Fmod(Gait+ds*(2.*PI/3.28),2.*PI);
@@ -1361,6 +1362,7 @@ void FCloudDragon::Pose(bool first){
     if(p.Z< -78.&&FMath::Abs(p.X-Cape::FSeaSpan::X)<14.&&FMath::Abs(p.Y-Cape::FSeaSpan::Y)<22.)
        p.Z=Cape::FSeaSpan::Clear(p,Cape::Height(p.X,p.Y),1.24);
     if((Cape::LQ::Active()||JadeField::Island())&&Cape::LQ::Grotto::Under(p))p=Cape::LQ::Grotto::Constrain(p,1.55);
+    if(CourtClear32&&p.Z< -28.)CourtClear32(p,1.28+1.34*skull);
     line[i]=p;
     double bankWeight=.42+.58*Ramp(s/4.6)-.38*tail;
     roll[i]=cue.Roll+cue.Turn*(6.4*chest-4.7*mid)+look*skull*8.+path.Roll*bankWeight+strength*(neck*6.6*FMath::Sin(.231*s-t)+tail*8.*FMath::Sin(.43*s-t));

@@ -42,7 +42,7 @@ void ALongqiXR::ProjectMenu27(){
     title=Row::Place27;tip=Row::Pick27;
     if(CanJourney||CanAtlas)add(Row::Journey);
     if(CanAtlas){
-       add(Row::Lake);add(Row::Estuary27);add(Row::Peak);add(Row::Ice);add(Row::Valley);
+       add(Row::Lake);add(Row::Estuary27);add(Row::Peak);add(Row::Ice);add(Row::Valley);add(Row::Court32);
        add(Row::Next27);
     }else if(CanRiver)add(Row::River);
     add(Row::Return);break;
