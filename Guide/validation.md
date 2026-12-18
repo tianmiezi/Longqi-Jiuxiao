@@ -26,7 +26,7 @@
 
 - 最终交付按文件、构建记录、包名、版本号、签名与 Git 提交对应。发布前未另开新一轮头显试飞。已有的头显与模拟器记录只说明其标注版本的观察结果。
 - [Neo 0.34 与 Space 1.0.24 的包信息](evidence/1.0.24/android.json)中分别保存了签名指纹及与各自早期版本的对比。该轮亦核过[两项 OpenXR 着色器](evidence/1.0.24/shaders.json)和[五张地表纹理](evidence/1.0.24/Surface-24.json)。[Neo 树形与菜单](evidence/1.0.24/content-neo.json)和[Space 树形与菜单](evidence/1.0.24/content-space.json)给出两版本的对应编号。每个文件中的 56 个树形是模型变体数量。
-- [Neo 0.33 的桌面移动预览](evidence/neo-desktop-033.json)包含海面、龙宫、月面和远眺。无实体头显。较早的 Neo3 记录保存在[设备数据表](lab/docs/Neo3-phases.csv)里。尚无本次参赛包在 PICO 4 Ultra、Space Pro 或 Neo3 上连续运行半小时的完整记录。
+- [Neo 0.33 的桌面移动预览](evidence/neo-desktop-033.json)为离线记录，未在实体头显上运行。较早的 Neo3 记录保存在[设备数据表](lab/docs/Neo3-phases.csv)里。尚无本次参赛包在 PICO 4 Ultra、Space Pro 或 Neo3 上连续运行半小时的完整记录。
 
 ### Space 安卓包在官方模拟器中的表现
 
@@ -37,7 +37,7 @@
 | 1.0.23 | 30 分 12 秒 | 99,734 | 58.78 | 18.37 ms | 25.03 ms | 473.68 ms | 36 |
 | 1.0.24 | 15 分 46 秒，提前停止 | 54,539 | 58.47 | 19.91 ms | 26.53 ms | 196.79 ms | 5 |
 
-**1.0.23**　同一进程中有 9 次完整导览结束标记，210 个观察点均保持前台且飞行记录在推进。另有九个月面起点及其他四处选景的逐点检查。逐点截图来自单独启动的场景，不计入连续时长。[连续记录](evidence/1.0.23/continuous.json) · [前台观察](evidence/1.0.23/heartbeat.csv) · [分段统计](evidence/1.0.23/performance.json) · [各段摘要](evidence/1.0.23/windows.json)
+**1.0.23**　同一进程中有 9 次完整导览结束标记，210 个观察点均保持前台且飞行记录在推进。另对 13 个选景入口进行了逐点检查。逐点截图来自单独启动的场景，不计入连续时长。[连续记录](evidence/1.0.23/continuous.json) · [前台观察](evidence/1.0.23/heartbeat.csv) · [分段统计](evidence/1.0.23/performance.json) · [各段摘要](evidence/1.0.23/windows.json)
 
 **1.0.24**　首次启动时手势权限提示中断了导览。模拟器保持手势未授权，在菜单选「继续飞行」，观察从恢复后开始。110 个观察点均在前台且日志推进，共收集 5 份完整 CSV。5 次超过 100 毫秒的间隔中，4 次出现在重新开始导览时，1 次在主岛。按要求提前结束，所以本次没有完整的 30 分钟结论。[部分记录](evidence/1.0.24/partial.json) · [前台观察](evidence/1.0.24/heartbeat.csv) · [原始采样](evidence/1.0.24)
 

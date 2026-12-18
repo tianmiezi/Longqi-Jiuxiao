@@ -9,7 +9,7 @@ Neo 构建快照为 `2f3ac8f3`。主分支随后只更新说明文档和配图�
 
 ## 共同依赖
 
-Windows，PowerShell 7，UE 5.7.4 及 Android 平台组件，Visual Studio 2022 C++ 工具链，Android SDK 35、Build Tools 35.0.1、NDK 27.2.12479018、JDK 21。UE 与 PICO OpenXR 6.0.0 插件须另行准备，遵守相关许可。工程内含运行所需地图、二进制资产、动作数据、地形块和输入映射。第一次构建不需要重做植物、海床或月面贴图。
+Windows，PowerShell 7，UE 5.7.4 及 Android 平台组件，Visual Studio 2022 C++ 工具链，Android SDK 35、Build Tools 35.0.1、NDK 27.2.12479018、JDK 21。UE 与 PICO OpenXR 6.0.0 插件须另行准备，遵守相关许可。工程内含运行所需地图、二进制资产、动作数据、地形块和输入映射。首次构建可直接使用已烘焙的贴图。
 
 [插件对应的官方版本](https://github.com/Pico-Developer/PICO-Unreal-Integration-SDK/tree/85ad9be50bc822eb789d967bd24a7326457b5010)同时支持烘焙主机和 Android 运行端。Neo 的 `Setup/Prepare-Pico.ps1` 接受官方 ZIP。Space 的 `SetupSDK.ps1` 接受解压后直接含 `PICOOpenXR.uplugin` 的目录。两者各自核验并暂存工程副本，避免改写原 SDK。
 
@@ -58,9 +58,9 @@ Neo 缺少单独的密林入口，河口及以后的对应编号比表中小 1�
 ## 改动后先查哪里
 
 - **入水与回转**。在 `DragonFlight.cpp`、`ReinFlight.cpp` 和 `HornGrip26.h` 分开检查导向、头部和手部输入。用同一段左右转弯复查前颈、尾随和镜头。
-- **景物与换景**。`JadeScenery.cpp` 管理地形与水域，`JadeCourt32.cpp` 和 `JadeMoon33.cpp` 分别负责龙宫和月面。检查地形块到齐前的首帧，再检查第二次到访时的常驻资源。
-- **材料**。项目直接使用 `Content/XRFlight` 中已经保存的资产。只改 .ush 文本不会改变安装包。具备开发机上的导出环境时，`Space/Bake.ps1 -Passes lunarsoil` 只重建月壤材质。完整离线生产还用到原始 PC 工程、字体和本地缓存，这些素材并不全部随安卓项目发布。
+- **景物与换景**。`JadeScenery.cpp` 管理地形与水域，`JadeCourt32.cpp` 负责水下龙宫。检查地形块到齐前的首帧，再检查第二次到访时的常驻资源。
+- **材料**。项目直接使用 `Content/XRFlight` 中已经保存的资产。只改 .ush 文本不会改变安装包。修改材质后需重新保存并烘焙对应资源。完整离线生产还用到原始 PC 工程、字体和本地缓存，这些素材并不全部随安卓项目发布。
 - **设备格式**。两个分支使用同一版 SDK，Neo3 专用格式修复留在 Neo 侧。不要从一个设备的日志推断另一台设备的可用格式。
-- **验收**。建议将导览、自由飞行、观兽、龙宫和月面分别检查。先测稳定性后录屏。换开关或档位再跑时使用新标签，避免覆盖旧数据。
+- **验收**。建议分别检查导览、自由飞行、观兽和场景切换。先测稳定性后录屏。换开关或档位再跑时使用新标签，避免覆盖旧数据。
 
 [操作说明](play.md) · [工具使用](tools/README.md) · [版本与验证](validation.md)

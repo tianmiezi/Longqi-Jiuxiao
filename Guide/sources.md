@@ -5,7 +5,7 @@
 - 开场文字取自《庄子·逍遥游》。白色行草由 OpenAI 图像生成工具生成，作者在 UE 材质中分行、错排和控制淡入淡出。[原图和生成提示](https://github.com/tianmiezi/Longqi-Jiuxiao/tree/21512d9c403f8ee46df82d94243b06fc24071bac/Authoring/Verse34)与[材质代码](../Space/Shaders/Prologue34.ush)可分别查阅。
 
 - [《蔑视》官方网站](https://scorn-game.com/)作为环境引导的创作参照。在本作里，水路、岩肩、林隙和光照承担方向提示。这里谈的是设计启发。
-- 月面谷地、撞击坑和月海远景来自项目的程序化制作。月球上空的地球图像采用 [NASA Goddard Scientific Visualization Studio 第 3615 号项目](https://science.nasa.gov/svs/equirectangular-projected-earth-for-largest-3/)，Greg Shirah。Blue Marble 图像由 Reto Stöckli／NASA GSFC 制作，含 MODIS 和 Climate Prediction Center 云图资料。原文件为 `earth_noClouds-0330.jpg` 与 `flat_earth03.jpg`。本作自行处理了着色、云图与转速。NASA 未参与本作制作。
+- 地球影像取自 [NASA Goddard Scientific Visualization Studio 第 3615 号项目](https://science.nasa.gov/svs/equirectangular-projected-earth-for-largest-3/)，Greg Shirah。Blue Marble 图像由 Reto Stöckli／NASA GSFC 制作，含 MODIS 和 Climate Prediction Center 云图资料。原文件为 `earth_noClouds-0330.jpg` 与 `flat_earth03.jpg`。本作自行处理了着色、云图与转速。NASA 未参与本作制作。
 - [PICO Unreal Integration SDK](https://github.com/Pico-Developer/PICO-Unreal-Integration-SDK/tree/85ad9be50bc822eb789d967bd24a7326457b5010) 按原项目的许可另行获取。相关商标归其权利人所有。
 - [PICO Space Program 中国区规则](https://spaceprogram-cn.picoxr.com/docs/pico-space-program-rules.pdf)用于核对赛道、提交材料和评审条件。项目中的测试记录不构成平台认证。
 
@@ -25,11 +25,10 @@
 
 | 文件或目录 | 环境和用途 |
 | --- | --- |
-| `media/reef.png`、`forest.png`、`gate.png`、`orbit.png`、`earth.png`、`moon.png` | 1.0.23 安装包在 PICO OS 6 官方模拟器的应用画面，单眼输出 |
+| `media/reef.png`、`forest.png`、`gate.png`、`orbit.png` | 1.0.23 安装包在 PICO OS 6 官方模拟器的应用画面，单眼输出 |
 | `media/opening-034.png` | 0.34 在 UE 移动渲染预览中的行草题字 |
-| `media/old-limb.png` | 1.0.22 的同机位对照，显示修正前的月缘 |
-| `media/menu-neo.png`、`lunar-menu-neo.png` | 0.33 在 UE 桌面移动渲染路径的菜单检查 |
-| `media/moon-windows.png`、`plain-windows.png` | Windows 独立月面场景，见[高速掠地](media/plain-windows.png)与[高空回望](media/moon-windows.png) |
+| `media/old-limb.png` | 1.0.22 的同机位对照，用于检查远景轮廓 |
+| `media/menu-neo.png` | 0.33 在 UE 桌面移动渲染路径的菜单检查 |
 | `media/horn-*.png` | 设计中的 Neo3 手柄连接架，Blender 结构展示 |
 | `lab/long-body/proof/v2/` | PC 飞行与回望视频来自 UE，模型静帧和动作研究片来自 Blender，详见[实验首页](lab/README.md) |
 | `lab/examples/tidecomb/concept.png` | 图像生成的风格参考，和实际导出的树模型分开存放 |
