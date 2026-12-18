@@ -1,6 +1,8 @@
 # 与龙游
 
-《与龙游》是一款以中国龙为坐骑的第一人称 VR 飞行游戏。玩家通过双手握角控制飞行，头部转动独立控制视线。支持单人离线游玩、自由飞行和自动导览。
+《与龙游》以中国龙为第一人称的观察与行动主体，呈现漫游天地之乐。玩家通过双手握角控制飞行，视线与航向相互独立。游戏支持单人离线游玩、自由飞行和自动导览。
+
+[开发纪实与模型对照](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/development.md) · [自研工具](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Tools.zip) · [游戏原图](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Images.zip)
 
 ## 实机操作演示
 
@@ -11,11 +13,12 @@
 
 两段均为头显内的第一人称录屏。点击画面下载带声音的完整演示，也可以查看[视频分段说明](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-gameplay)。
 
-## 游戏设计
+## 项目特色
 
-- 飞行时，龙头决定航向，躯干与尾部沿运动轨迹依次跟随。
-- 水系、地形和动物活动提供方向线索，飞行界面不设常驻导航箭头。
-- 支持裸手、单手柄与双手柄。Neo3 双手柄可配合专门设计的 3D 打印握架，握架为可选原型。
+- **龙的视角。** 视点位于龙首两角之间。躯干沿航迹逐段跟随，飞行、转向及出入水时保留各部位的运动时差。
+- **地貌与生态。** 丘陵、冰川、湿地、花田、洞穴与水下龙宫构成不同的探索环境。地表可连续飞至云端和近地太空，月面设独立飞行区域。水系、植被与动物活动为玩家自主选线提供线索。
+- **配乐与音效。** 《远岫》《逐潮》《云门》随飞行区域过渡。风声、水流、林间掠过声和鲸声随速度、距离及所处介质改变。
+- **握角控制。** 支持手部追踪、单手柄和双手柄。另为两支 Neo3 手柄设计了固定握距的 3D 打印连接架。
 
 ## 安装与操作
 
