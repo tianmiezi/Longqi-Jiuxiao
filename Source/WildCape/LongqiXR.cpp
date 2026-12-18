@@ -23,6 +23,10 @@
 #include "RenderTimer.h"
 #include "DynamicRHI.h"
 #include "RHIStats.h"
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+#include "ContentStreaming.h"
+#include "RHIGlobals.h"
+#endif
 #include "XRBrush.h"
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
@@ -719,6 +723,22 @@ void ALongqiXR::Tick(float seconds){
  if(BuzzEnd>0.&&StartTime>=BuzzEnd)Feedback(false);
  auto* pc=Cast<APlayerController>(GetController());
  if(!pc)return;
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+ // Track actual headroom, including the fixed atlases. Keep the counters
+ // off the render path and sample at the menu as well as during travel.
+ if(Record&&!Background&&CheckFrame%240==87){
+    auto& streams=IStreamingManager::Get();
+    if(streams.IsTextureStreamingEnabled()){
+       const auto& manager=streams.GetTextureStreamingManager();
+       const uint64 resident=GRHIGlobals.NonStreamingTextureMemorySizeInKB;
+       const uint64 streamed=GRHIGlobals.StreamingTextureMemorySizeInKB;
+       UE_LOG(LogTemp,Display,TEXT("XR_POOL29 frame=%d stage=%s limit=%lld need=%lld over=%lld fixed_kib=%llu streamed_kib=%llu"),
+          CheckFrame,Held?TEXT("Menu"):*Segment.ToString(),(long long)manager.GetPoolSize(),
+          (long long)manager.GetRequiredPoolSize(),(long long)manager.GetMemoryOverBudget(),
+          (unsigned long long)resident,(unsigned long long)streamed);
+    }
+ }
+#endif
  if(Record)NoteTiming();
  const bool sampleFrame=WITH_EDITOR&&Checking?CheckFrame%12==7:CheckFrame%96==47;
  if((DoMetrics||Checking||Record)&&!Held&&!Background&&sampleFrame&&GDynamicRHI){
