@@ -63,6 +63,7 @@
       "Name": "PICOOpenXR",
       "Enabled": true,
       "PlatformAllowList": [
+        "Win64",
         "Android"
       ]
     }

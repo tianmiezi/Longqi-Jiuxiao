@@ -30,7 +30,7 @@ pwsh -NoProfile -File .\Setup\Build-Pico.ps1 -Engine 'D:\Epic\UE_5.7'
 - `Source/WildCape` 包含自由飞行、骑乘镜头、手势、菜单、动物、地形流送、音乐和轨道体验。`Plugins/LongqiOpenXR` 为本项目的 OpenXR 扩展。
 - `Content/XRAtlas`、`XRFar`、`XRSkin` 和 `Survey/FlightAudio` 为运行数据。`XRKit` 已带 PICO 输入映射，`XRFlight` 已带运行材质。历史编辑器离线导出器中可见本机路径，构建和运行均使用已提交数据。
 - `Authoring` 仅供查阅部分材质源码与动物纹理算法，运行和编译均以已保存的 UE 资产为准。`graphs.py` 是在材质生成环境内执行的片段。
-- 0.29 修正 Android 默认设备配置继承的 Vulkan 禁用标记。即使系统只匹配到 Android_Default，也会选用包内自带的 Vulkan ES 3.1 着色器。Neo3 的专用配置和眼缓冲比例不变。
+- 0.29 修正 Android 默认设备配置继承的 Vulkan 禁用标记。即使系统只匹配到 Android_Default，也会选用包内自带的 Vulkan ES 3.1 着色器。Neo3 的专用配置和眼缓冲比例不变。插件同时在 Win64 烘焙主机和 Android 运行端加载，以便把 PICO 全局着色器一并写入包内。请保留两端的启用名单。
 - 0.28 在 0.27 的手势抓角、转向增稳与起步、龙身跟随、河床和月面动态基础上细化鹿、鲸、海豚，增加绿海龟、蝠鲼和白鹭。按距离切换网格，仅激活附近栖息地。新增观兽选择与循环导览入口，Android 接入 PICOOpenXR 6.0.0。
 
 本快照只包含参赛项目。相关代码、美术、音乐和第三方依赖的许可范围以各自权利人授权为准。

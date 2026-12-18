@@ -12,6 +12,9 @@ foreach($asset in @('Source/WildCape.Target.cs','Config/DefaultEngine.ini','Plug
 if((Get-Content "$root/Plugins/PICOOpenXR/PICOOpenXR.uplugin" -Raw|ConvertFrom-Json).VersionName -ne '6.0.0'){throw 'Expected PICOOpenXR 6.0.0'}
 $files=(Get-ChildItem -LiteralPath "$root/Content/XRFar" -Recurse -File | Measure-Object).Count
 if($files -ne 17482){throw "Unexpected distant cell count $files"}
+$plugin=(Get-Content $project -Raw | ConvertFrom-Json).Plugins | Where-Object Name -eq 'PICOOpenXR'
+if(!$plugin.Enabled -or $plugin.PlatformAllowList -notcontains 'Win64' -or $plugin.PlatformAllowList -notcontains 'Android'){throw 'Both the Windows cook host and Android must register the PICO global shaders'}
+if(!(Test-Path -LiteralPath "$root/Plugins/PICOOpenXR/Shaders/Private/PICOShaders.usf")){throw 'Missing PICO global shader source'}
 $profileText=Get-Content -LiteralPath "$root/Config/DefaultDeviceProfiles.ini" -Raw
 foreach($p in 'Android','Android_Default','Android_Adreno6xx','Android_Adreno6xx_Vulkan'){
  if($profileText -notmatch ("(?m)^\["+$p+" DeviceProfile\]\r?\n(?:-CVars=r\.Android\.DisableVulkanSupport=1\r?\n)?\+CVars=r\.Android\.DisableVulkanSupport=0\r?$")){throw "Incomplete Vulkan configuration for $p"}
@@ -22,6 +25,7 @@ if($CheckOnly){return}
 $tools=Join-Path $Engine 'Engine/Build/BatchFiles'
 & "$tools/Build.bat" WildCapeEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -NoEngineChanges
 if($LASTEXITCODE){throw 'Editor module build failed'}
+if(!(Test-Path -LiteralPath "$root/Plugins/PICOOpenXR/Binaries/Win64/UnrealEditor-PICOOpenXRHMD.dll")){throw 'Editor failed to build the PICO shader provider'}
 & "$tools/RunUAT.bat" BuildCookRun "-project=$project" -WaitForUATMutex -noP4 -nocompile -installed -nocompileeditor -skipbuildeditor -build -cook -stage -pak -iostore -package -archive -nodebuginfo -unattended -utf8output '-map=/Game/XR/XR_Smoke+/Game/XR/XR_River+/Game/XR/XR_Voyage+/Game/XR/XR_World' "-archivedirectory=$Output" -clientconfig=Development -platform=Android -cookflavor=ASTC '-AdditionalCookerOptions=-ddc=InstalledNoZenLocalFallback'
 if($LASTEXITCODE){throw 'Android build failed'}
 Get-ChildItem -LiteralPath $Output -Filter '*.apk' -File -Recurse|Get-FileHash -Algorithm SHA256
