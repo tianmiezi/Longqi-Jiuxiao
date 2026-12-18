@@ -1,0 +1,27 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "Longqi Neo3 bindings",
+  "Description": "Controller profile extension to UE OpenXR. Does not replace or load an XR runtime.",
+  "Category": "Virtual Reality",
+  "CanContainContent": false,
+  "Installed": false,
+  "Modules": [
+    {
+      "Name": "LongqiOpenXR",
+      "Type": "Runtime",
+      "LoadingPhase": "PostConfigInit",
+      "PlatformAllowList": [
+        "Win64",
+        "Android"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "OpenXR",
+      "Enabled": true
+    }
+  ]
+}

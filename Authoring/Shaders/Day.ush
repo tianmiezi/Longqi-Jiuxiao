@@ -1,0 +1,137 @@
+// The tangent frame is transported with the rider. Sky rays leave each
+// eye separately. All orbital distances are kilometres, including the shell.
+float3 view=normalize(P-Eye);
+float3 key=normalize(Solar);
+float mu=saturate(dot(view,key));
+float z=view.z;
+[branch] if(Zone.x>.995){
+ float ca=smoothstep(-.28,.89,z);
+ return lerp(lerp(float3(.0016,.051,.097),float3(.061,.34,.429),ca),lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),ca),smoothstep(31.,126.,-Eye.z*.01));
+}
+// The orbital surface will cover these sky samples completely.
+[branch] if(FrameKm.x>25.2 && z+Light.z<-.007)return float3(.004,.012,.035);
+float outer=smoothstep(6.3,16.5,FrameKm.x);
+float limb=z+Light.z;
+float3 warm=float3(.986,.764,.534);
+float3 clear=0.;
+float clouds=0.;
+float scatterSun=0.;
+[branch] if(outer<.99999){
+ float haze=pow(1.-saturate(limb*.943+.013*Zone.z),3.42);
+ float3 zenith=lerp(float3(.027,.121,.321),float3(.003,.042,.164),Zone.z);
+ float3 lineCol=lerp(float3(.516,.675,.779),float3(.199,.394,.628),Zone.z);
+ clear=lerp(zenith,lineCol,haze);
+ clear+=warm*(.238*pow(mu,10.)+.198*pow(mu,79.));
+ // The sea beyond the measured mesh falls towards the same geometric
+ // horizon as the orbital sea. There is no finite ring of blue water.
+ float depression=max(0.,-limb);
+ float deep=smoothstep(.002,.193,depression)*smoothstep(1.25,7.2,FrameKm.x);
+ clear=lerp(clear,float3(.039,.143,.27)+float3(.067,.096,.104)*pow(mu,4.),deep);
+ // All cloud heights, including the thin high threads, are integrated
+ // in the same world-space pass above terrain and orbital relief.
+ scatterSun=.13*pow(mu,118.)+.31*pow(mu,2836.);
+}
+float3 col16=float3(.000011,.000018,.000066);
+[branch] if(Light.x>.00001){
+ float3 moonAxis=normalize(MoonDir);
+ /* OCCULTATION19 */
+ float3 axisS=normalize(float3(dot(view,HomeX),dot(view,HomeY),dot(view,HomeZ)));
+ float3 gc=normalize(float3(.239,.278,.952));
+ float3 gy=normalize(cross(float3(-.718,-.791,.375),gc));
+ float3 gz=cross(gc,gy);
+ float lng=atan2(dot(axisS,gy),dot(axisS,gc)+.00000001);
+ float lat=asin(clamp(dot(axisS,gz),-1.,1.));
+ float latitude=lat+(.026*sin(4.*lng)+.008*sin(9.*lng)+.139*lat)*(1.-smoothstep(.29,1.46,abs(lat)));
+ float2 galaxy=float2(.5+.159154943*lng,.5-.318309886*latitude);
+ float3 deep=pow(max(.0,Texture2DSampleLevel(Night,NightSampler,galaxy,.16).rgb),2.22);
+ float3 gas=pow(max(.0,Texture2DSampleLevel(Night,NightSampler,galaxy,1.68).rgb),2.2);
+ float3 faint=gas;
+ float gal=exp(-abs(latitude)*6.95);
+ float heart=pow(saturate(dot(axisS,gc)),6.8);
+ float4 dust=Texture2DSampleLevel(Weather,WeatherSampler,galaxy*float2(9.63,6.18),1.2);
+ float3 lanes=exp(-1.35*smoothstep(.42,.73,dust.b+.29*(dust.r-.5))*gal*float3(.89,1.,1.28));
+ float3 band=(.56*gas+.30*deep+.14*faint)*lanes*float3(.93,1.,1.091);
+ band+=lerp(float3(.41,.61,.94),float3(.96,.77,.61),heart)*gal*(.006+.011*heart)*lanes*(1.-.87*exp(-abs(latitude+.014+.044*(dust.r-.52))*25.));
+ col16+=(band*.745+max(.0,deep-1.08*gas)*.612)*stellarTransmission*Light.y;
+}
+[branch] if(mu>.938){
+float3 sunD=view-key;
+float3 east=normalize(cross(key,abs(key.z)<.92?float3(.0,.0,1.):float3(1.,.0,.0)));
+float2 sunXY=float2(dot(sunD,east),dot(sunD,cross(key,east)))/.0154;
+float r2=dot(sunXY,sunXY);
+float discMask=(1.-smoothstep(.88,1.108,r2))*smoothstep(.98,.99,mu);
+float core=sqrt(saturate(1.-r2));
+float gran=Texture2DSampleLevel(Weather,WeatherSampler,sunXY*.254+T*.00032,3.41).g;
+float3 discRgb=lerp(float3(1.,.556,.204),float3(1.081,1.,.834),core)*(.949+.132*gran);
+// Keep the warm granulated disc, with a narrow bright shoulder. The
+// outer corona reaches zero before the branch boundary. No hard circle.
+float distSun=length(sunD);
+float penumbra=saturate((.336-distSun)/.290);
+float3 halo=warm*mu*(.37/(1.+.52*r2)+.14*exp2(-r2*.035)+.026*exp2(-r2*.002))*penumbra*penumbra;
+col16=lerp(col16+halo,discRgb,discMask);
+clear+=warm*scatterSun*(1.-.83*clouds)+halo*(1.-.73*clouds);
+clear+=warm*clouds*(.159*exp2(-r2*.014)+.209*exp2(-r2*.193))*smoothstep(.88,.994,mu);
+clear=lerp(clear,discRgb,discMask*(1.-.562*clouds));
+} 
+float3 moon=normalize(MoonDir);
+float align=dot(view,moon);
+// A lunar ray/sphere hit in a frame independent of head orientation.
+// The surface stores albedo, slopes and displacement, never a lit disk.
+[branch] if(align>.997){
+ float radius=max(.0001,sin(FrameKm.y));
+ float3 impact=(view*align-moon)/radius;
+ float rr27=dot(impact,impact);
+ float footprint27=max(length(ddx(impact)),length(ddy(impact)));
+ [branch]if(rr27<1.15){
+   float mask27=1.-smoothstep(.951,1.051,rr27);
+   float3 normal27=normalize(impact-view*sqrt(saturate(1.-rr27)));
+   float2 coord27=.5+.489*float2(dot(normal27,LunaEast),dot(normal27,LunaUp));
+   float lod27=clamp(log2(max(1.,403.*footprint27)),.0,4.87);
+   float4 rock27=Texture2DSampleLevel(Lunar,LunarSampler,coord27,lod27);
+   float3 nudge27=LunaEast*(rock27.g-.5)+LunaUp*(rock27.b-.5);
+   float3 facet27=normalize(normal27+1.83*(nudge27-normal27*dot(nudge27,normal27)));
+   float cosine27=dot(normal27,key);
+   float phase27=dot(facet27,key);
+   // Crater rims cast their longest shadows near the terminator.
+   float3 across27=key-normal27*cosine27;
+   float2 delta27=float2(dot(across27,LunaEast),dot(across27,LunaUp))*.019;
+   float h127=Texture2DSampleLevel(Lunar,LunarSampler,coord27+delta27,lod27).a;
+   float h227=Texture2DSampleLevel(Lunar,LunarSampler,coord27+delta27*2.31,lod27+.36).a;
+   float height27=max(h127-rock27.a,.433*(h227-rock27.a));
+   float shade27=smoothstep(-.036,.018,.35*max(0.,cosine27)-height27+.031);
+   float lit27=smoothstep(-.031,.079,cosine27+.22*(phase27-cosine27));
+   float lo27=saturate(phase27+.019);
+   float projected27=saturate(-dot(facet27,view));
+   float dust27=.35*lo27+1.19*lo27/(.06+lo27+projected27);
+   float planet27=.004+.033*pow(saturate(.5+.5*dot(key,moon)),2.);
+   float albedo27=saturate((rock27.r-.52)*1.36+.626);
+   float3 moonlight27=albedo27*(float3(1.,.94,.843)*dust27*lit27*(.31+.69*shade27)
+                      +float3(.32,.525,.94)*planet27*(.31+.69*projected27));
+   col16=lerp(col16,moonlight27,mask27);
+   clear=lerp(clear,clear*.951+moonlight27*.474,mask27*(1.-clouds));
+ }
+}
+[branch] if(outer>.00001&&limb>-.008){
+ float3 ray16=view;
+ float3 sun16=key;
+ float end16=1.e8;
+ float fog16=0.;
+ const bool ground16=false;
+ /* COLUMN */
+}
+float3 col=lerp(clear,col16,outer);
+// The far field is behind the terrain. It therefore shades only visible sky
+// fragments below the deck. The volume takes over in the ascent corridor.
+[branch]if(FrameKm.x<25.2){
+ float3 surface20=col;
+ float3 rd20=view;
+ float3 L20=key;
+ float highPass20=0.;
+ float2 camera20=Eye.xy*.00001;
+ float region20=Region.x;
+ /* BANK20 */
+ col=surface20;
+}
+float3 wet=lerp(float3(.008,.104,.17),float3(.128,.473,.621),smoothstep(-.06,.8,z));
+wet=lerp(wet,float3(.002,.041,.079),smoothstep(.05,.84,-z));
+return lerp(col,wet,Zone.x);

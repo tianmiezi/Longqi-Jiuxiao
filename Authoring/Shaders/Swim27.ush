@@ -1,0 +1,79 @@
+// The same local-space rig deforms independently in each pod member.
+// No body joint uploads while the rider moves past the habitat.
+float3 a=float3(Skin,Joint.x);
+float mode=floor(Joint.y+.001);
+float seed=frac(Joint.y)*8.;
+float3 offset=0.;
+[branch]if(mode>=50.){
+ float t=T*(7.2+seed*.133)+seed*2.21;
+ float beat=lerp(.144,1.,smoothstep(-.94,.37,cos(T*.969+seed*.8)));
+ float wing=smoothstep(.11,1.803,abs(a.y))*step(50.5,mode);
+ // A shallow shoulder stroke leads, the carpal joint and free primaries
+ // lag it, then the wrist folds on the return stroke.
+ float wave=sin(t-1.47*wing+.38*a.x);
+ float p=wing*wing;
+ offset.z=(.066+.39*beat*wave)*abs(a.y)*step(50.5,mode)+.382*p*beat*sin(t-2.04);
+ offset.z+=.038*sin(t-1.32)*beat;
+ offset.y=-sign(a.y)*(.361*p*beat*(.5+.5*cos(t-.67))+wing*.121*wave*wave);
+ offset.x=p*.241*beat*cos(t-1.31);
+}else if(mode>=40.){
+ float t=T*(1.67+.033*seed)+seed;
+ float s=abs(a.y);
+ float wing=smoothstep(.52,3.8,s);
+ float advance=t-.84*s+.58*a.x;
+ offset.z=sin(advance)*1.372*wing+.069*sin(t-.521*a.x);
+ offset.x=wing*.213*cos(advance-.584);
+ offset.y=-sign(a.y)*.428*wing*wing*pow(abs(sin(advance)),2.);
+ if(mode>41.5){
+    float k=smoothstep(1.33,4.4,-a.x);
+    offset.y+=.624*k*sin(t-.912*abs(a.x));
+    offset.z+=.235*k*sin(t-.837*abs(a.x));
+ }
+}else if(mode>=30.){
+ float t=T*2.06+seed;
+ float flap=lerp(.13,1.,smoothstep(-.882,.37,sin(.841*T+.7*seed)));
+ float port=sign(a.y);
+ if(mode==31.){
+    float k=smoothstep(.513,1.62,abs(a.y));
+    float h=t-.813*k+.29*a.x;
+    offset.z=k*flap*(.66*sin(h)-.164);
+    offset.x=k*flap*.319*cos(h+.06)+.078*k*port*sin(.781*T);
+    offset.y=-port*.192*k*flap*abs(sin(h));
+ }else if(mode==32.){
+    float k=smoothstep(.998,1.62,a.x);
+    offset.y=.122*k*sin(t*.427);offset.z=.046*k*cos(t*.701);
+ }else if(mode==33.)offset.z=.085*sin(t-.427*a.y)*smoothstep(.757,1.21,-a.x);
+ offset.z+=.038*sin(t-1.58)*flap;
+}else if(mode>=10.){
+ bool whale=mode<20.;
+ float length27=whale?22.8:3.78;
+ float t=T*(whale?.92:3.22)+seed;
+ float s=saturate(.51-a.x/length27);
+ float drive=smoothstep(.32,.98,s);
+ float theta=t-5.4*s;
+ float wave=sin(theta);
+ offset.z=length27*(.0032*sin(t-1.7*s)+drive*wave*(whale?.079:.101));
+ offset.x=drive*length27*.0165*wave*wave;
+ offset.y=length27*(.0061+.012*drive)*sin(t*.51-s*3.9);
+ float flipper=step(.5,fmod(mode,10.))*smoothstep(.09,.212,abs(a.y)/length27);
+ offset.z+=flipper*length27*(.012+.018*sin(.684*t));
+ offset.x+=flipper*length27*.011*cos(.684*t);
+}else{
+ // Incline the head about the base of the neck. Rigid antlers and eyes
+ // use the same transform, with a separate tiny ear and tail flick.
+ float t=T*(.684+.014*seed)+seed;
+ float graze=smoothstep(-.47,.922,sin(t+.178*sin(2.36*t)));
+ float lift=saturate(1.-Proximity.x);
+ float bow=(.099+1.368*graze*lift+.036*sin(t*2.807))*step(.54,mode)*(1.-step(2.5,mode));
+ float bend=bow*smoothstep(.321,.71,a.x+.52*(a.z-1.21));
+ float wag=(.134*sin(.811*t)+Proximity.x*.19)*smoothstep(.57,.875,a.x);
+ float2 sample27=a.xz-float2(.434,1.205);
+ float sb=sin(bend),cb=cos(bend);
+ float2 new27=float2(cb*sample27.x+sb*sample27.y,cb*sample27.y-sb*sample27.x);
+ offset.xz=new27-sample27;
+ offset.y+=new27.x*wag;
+ if(mode==2.)offset.y+=smoothstep(1.998,2.267,a.z)*.045*sin(t*8.2);
+ if(mode==3.)offset.y+=.119*sin(t*4.21)*smoothstep(.811,1.076,-a.x);
+ if(mode<.5||mode>3.5)offset.z+=smoothstep(.721,1.38,a.z)*.014*sin(t*3.22);
+}
+return offset*100.;

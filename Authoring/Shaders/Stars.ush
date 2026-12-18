@@ -1,0 +1,9 @@
+float3 view=normalize(P-Eye);
+float3 key=normalize(Sun);
+float3 moonAxis=normalize(MoonDir);
+/* OCCULTATION19 */
+float r2=dot(UV,UV);
+float core=exp2(-6.3*r2)+.146*exp2(-2.4*r2);
+float bright=smoothstep(.38,.90,max(Tint.r,max(Tint.g,Tint.b)));
+float sensitivity=lerp(Light.y,1.,bright);
+return float4(Tint,saturate(1.247*core)*stellarTransmission*sensitivity);

@@ -1,0 +1,91 @@
+float3 ray=Eye-P;
+float dist=max(.01,length(ray)*.01);
+float3 v=normalize(ray);
+float3 n=normalize(N);
+n*=dot(n,v)<0.?-1.:1.;
+float3 sun=normalize(float3(.34,.706,.628));
+float t=saturate(dot(n,sun));
+float up=saturate(.5+.5*n.z);
+float3 diffuse=float3(.19,.24,.29)+float3(.29,.34,.35)*up+float3(.785,.676,.519)*t;
+float rim=pow(1.-saturate(dot(v,n)),3.);
+float mode=floor(Joint.y+.001);
+float marine=step(9.5,mode)*(1.-step(49.5,mode));
+float2 block=float2(0.,0.);
+float2 uv28=float2((Skin.x+1.)/1.83,(Joint.x-.715)/.865);
+[branch]if(mode>=40.){
+ block=1.;uv28=float2((Skin.x+1.84)*.272,abs(Skin.y)*.258);
+}else if(mode>=30.){
+ block=float2(0.,1.);
+ uv28=float2((Skin.x+.066)*.459+.5,Skin.y*.556+.5);
+ if(mode>30.){block=1.;uv28=float2((Skin.x+1.72)*.284,Skin.y*.297+.5);}
+}else if(mode>=10.){
+ block=float2(1.,0.);uv28=float2(Skin.x,Joint.x*3.92+abs(Skin.y)*.351)*(mode<20.?.04:.24)+.5;
+}
+float2 uvPelt=(block+.014+.972*saturate(uv28))*.5;
+float4 fleck=Texture2DSample(Patina,PatinaSampler,uvPelt);
+float3 body=Base;
+if(mode==4.){
+ float speckle=fleck.g*smoothstep(.032,.181,abs(Skin.y))*smoothstep(.771,.936,Joint.x);
+ body=lerp(Base,float3(.93,.721,.437),speckle*.947);
+}
+float sheen=.03;
+if(mode>=10.&&mode<30.){
+ float glaze=smoothstep(-.19,.74,n.z);
+ float sx=mode<20.?Skin.x*.046:Skin.x*.267;
+ float sz=mode<20.?Joint.x*.49:Joint.x*2.94;
+ float stripe=smoothstep(.025,.14,abs(sz+.19-.29*sin(sx*9.6)));
+ float edge=(1.-smoothstep(.241,.316,abs(sx)))*.53;
+ if(mode<20.){
+    body*=.88+.263*fleck.r+.17*fleck.b;
+    body=lerp(body,float3(.32,.351,.321),.287*fleck.b*glaze);
+ }else{
+    body=lerp(body,float3(.61,.646,.54),.256*(1.-stripe)*edge);
+    body*=.877+.24*fleck.r+.094*glaze;
+ }
+ sheen=.084+.107*glaze;
+}else if(mode==30.){
+ float3 shell=lerp(float3(.052,.052,.019),float3(.491,.292,.091),saturate(fleck.r*1.26-.036));
+ shell=lerp(shell,float3(.648,.504,.183),.495*fleck.g);
+ shell=lerp(shell,float3(.052,.031,.016),.82*fleck.b);
+ body=lerp(body,shell,smoothstep(-.023,.115,Joint.x));
+ sheen=.109;
+}else if(mode>30.&&mode<40.){
+ float beak=mode==32.?smoothstep(1.21,1.526,Skin.x):0.;
+ float scales=(1.-fleck.b)*smoothstep(.032,.163,body.r)*(.78-.53*beak);
+ body=lerp(body,float3(.751,.627,.372),scales);
+ body*=.754+.445*fleck.r;
+}else if(mode>=40.&&mode<50.){
+ float2 s=float2(Skin.x,abs(Skin.y));
+ float patch=smoothstep(.417,.93,s.y)*(1.-smoothstep(1.189,2.306,s.y))*smoothstep(.162,.67,s.x-s.y*.11+.098*fleck.r);
+ float belly=smoothstep(.126,.244,body.r);
+ body=lerp(body,float3(.651,.709,.692),.82*patch);
+ body*=1.-.74*fleck.g*belly;
+ float gill=smoothstep(.59,.75,cos(29.*s.x+5.419*s.y))*smoothstep(.19,.32,s.y)*(1.-smoothstep(.61,.723,s.y));
+ if(s.x>.079&&s.x<1.156)body*=1.-belly*.51*gill;
+ sheen=.083;
+}else if(mode>=50.){
+ body*=.82+.312*fleck.a;
+}
+float3 lit=body*diffuse*lerp(.81+.31*fleck.r,.973+.047*fleck.r,marine);
+// Follow a polar coordinate on the local throat, including the calf. Never
+// displace a separate rib cage through the swimming mesh.
+[branch]if(Joint.y>9.5 && Joint.y<11. && Joint.x<-.21){
+ float az27=atan2(Skin.y,max(.01,-Joint.x-.11));
+ float crease27=smoothstep(.28,.94,cos(37.*az27+.1*Skin.x));
+ float extent27=smoothstep(-2.,2.81,Skin.x)*(1.-smoothstep(8.5,10.9,Skin.x))*
+      (1.-smoothstep(.61,1.082,abs(az27)))*(1.-smoothstep(26.,66.,dist));
+ lit*=1.+(.086-.332*crease27)*extent27;
+}
+float gloss=pow(saturate(dot(v,reflect(-sun,n))),23.);
+lit+=sheen*gloss+.06*rim*sqrt(max(.0,body));
+lit+=float3(.039,.018,.008)*(1.-marine)*rim;
+float3 sky=lerp(float3(.412,.592,.66),float3(.667,.723,.796),t);
+float3 dry=lerp(lit,sky,1.-exp2(-dist*.00076));
+float3 water=float3(.004,.09,.152);
+float depth=max(0.,-P.z*.01);
+float3 wetlit=lit*float3(.715,1.124,1.181)*(.933+.233*fleck.a);
+float3 path=exp2(-float3(.0187,.0081,.006)*depth);
+float3 below=lerp(water,wetlit,path*exp2(-dist*float3(.018,.0118,.0084)));
+float direct=1.-smoothstep(0.,.76,depth);
+dry=lerp(lerp(water,wetlit,exp2(-float3(.054,.035,.023)*depth)),dry,direct);
+return lerp(dry,below,Zone.x);

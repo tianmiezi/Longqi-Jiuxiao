@@ -1,0 +1,6 @@
+float3 d=(Eye-P)*.01;
+float depth=max(.1,3336.-P.z*.01);
+float2 uv=P.xy*.01+d.xy*(depth/max(.01,d.z));
+float2 chop=Texture2DSample(Flow,FlowSampler,uv*.047+T*float2(.013,.014)).rg-.5;
+float fade=saturate(.37+.29*chop.x+.33*exp2(-.037*depth));
+return lerp(float3(.009,.144,.169),Base*Base*float3(.72,.86,.96),fade);

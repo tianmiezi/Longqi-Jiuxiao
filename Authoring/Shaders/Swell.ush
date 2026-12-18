@@ -1,0 +1,15 @@
+// Common curved swell, coast and gameplay phases. World positions in metres.
+float2 q=P.xy*.01;
+float sea=lerp(smoothstep(925.,1420.,q.x),Data.r,Region.x);
+float near17=1.-smoothstep(505.,2645.,length(q-Eye.xy*.01));
+float2 s=q+float2(4.19,-2.78)*sin(dot(q,float2(.018,.027))-.203*T)
+         +float2(2.87,3.76)*sin(dot(q,float2(-.041,.019))-.294*T+.61);
+float crossWave=sin(dot(s,float2(.028,.014))-.124*T);
+float a=dot(s,float2(.231,.094))-.98*T+sea*1.62*crossWave;
+float b=dot(s,float2(-.069,.378))-1.48*T+1.98-sea*1.23*crossWave;
+float c=dot(s,float2(.061,.044))-.596*T+.716*crossWave;
+float d=dot(s,float2(.029,-.021))-.435*T+.91;
+float e=dot(s,float2(-.127,.075))-.73*T+1.841;
+float f=dot(s,float2(.044,-.117))-.639*T-1.63;
+
+return float3(.0,.0,1.-smoothstep(321.,864.,Eye.z*.01))*((4.1+47.4*sea)*near17*(sin(a)+.476*sin(b)+.192*sin(2.*a+.23))+sea*(82.*sin(c)+59.*sin(d)+37.*sin(e)+29.*sin(f)));

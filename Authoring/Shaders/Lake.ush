@@ -1,0 +1,161 @@
+// Two physical spectra. The deep-water pass stops before shoreline work.
+float3 p=P*.01;
+float3 delta=(Eye-P)*.01;
+float r=max(.01,length(delta));
+float3 V=delta/r;
+float3 sun=normalize(Sun);
+float sea=lerp(smoothstep(925.,1420.,p.x),Data.r,Region.x);
+float ice=smoothstep(3040.,3240.,p.z)*Region.x;
+float2 keyUV=lerp((p.xy-float2(1024.,0.))/32768.,p.xy/float2(64000.,48000.),Region.x);
+float shoreline=1.-smoothstep(.405,.494,max(abs(keyUV.x),abs(keyUV.y)));
+float2 bath=clamp(keyUV+.5,.001,.999);
+float mip=clamp(log2(max(1.,r*.0046)),.0,6.5);
+float2 tc=p.xy/1536.+float2(-.00285,.00176)*T;
+[branch]if(Region.x>.5&&sea<.005&&p.x< -5100.&&p.x> -7100.&&p.y>4500.&&p.y<6500.&&Zone.x<.99){
+ float4 cap=Texture2DSampleLevel(Wave,WaveSampler,p.xy*.035+T*float2(.006,-.009),mip+.56);
+ float3 n=normalize(float3((cap.rg-.5)*.13,1.));
+ float3 sky=reflect(-V,n);
+ float incidence=1.-saturate(abs(dot(n,V)));
+ float f=.053+.94*pow(incidence,4.);
+ float3 mineral=lerp(float3(.073,.531,.397),float3(.006,.231,.269),saturate(.17+Data.g));
+ float3 c=lerp(mineral*(.727+.42*cap.b),lerp(float3(.436,.632,.76),float3(.056,.184,.369),saturate(sky.z*1.3)),f);
+ c+=float3(.982,.775,.562)*pow(saturate(dot(sky,sun)),263.);
+ return float4(c,saturate(.25+.585*Data.g+.632*f+.74*smoothstep(72.,376.,r)));
+}
+// The 540 m inland lake and tarn have no breakers, tides or ocean
+// bathymetry. Use a dedicated two-scale surface here, shared by both eyes.
+[branch]if(Region.x>.5&&sea<.005&&Zone.x<.001&&r>36.){
+ float2 adv=float2(-.021,.014)*T;
+ float4 s=Texture2DSampleLevel(Wave,WaveSampler,p.xy*.0083+adv*.36,clamp(mip+.17,.0,6.));
+ float2 fine=Texture2DSampleLevel(Wave,WaveSampler,float2(p.x*.031+p.y*.047,p.x*.047-p.y*.031)-adv+s.rg*.041,clamp(mip+2.8,.0,7.)).rg;
+ float3 n=normalize(float3((s.rg-.5)*.104+(fine-.5)*.213,1.));
+ float cosV=saturate(dot(n,V));
+ float fres=.047+.947*pow(1.-cosV,4.28);
+ float3 refl=reflect(-V,n);
+ float3 sky=lerp(float3(.416,.617,.756),float3(.048,.177,.382),saturate(refl.z*1.31));
+ float3 lake=lerp(float3(.019,.218,.195),float3(.007,.075,.104),saturate(Data.g*1.4));
+ lake=lerp(lake,float3(.026,.237,.308),ice);
+ float shadow=.842+.162*s.b;
+ float sunGlint=pow(saturate(dot(refl,sun)),122.);
+ float3 water=lerp(lake*shadow,sky,fres)+float3(1.,.819,.561)*sunGlint*.859;
+ float3 haze=lerp(float3(.506,.643,.739),float3(.193,.354,.556),Zone.z);
+ water=lerp(water,haze,1.-exp2(-r*.00014));
+ // Distant river pages follow the same wet survey as the far mountains.
+ float2 uv23=.5+p.xy/float2(64000.,48000.);
+ float4 bank23=Texture2DSampleLevel(Country,CountrySampler,clamp(uv23,.001,.999),max(0.,mip-4.76));
+ float water23=1.-smoothstep(.36,.574,bank23.a);
+ float far23=smoothstep(135.,674.,r);
+ float3 channel23=lerp(float3(.006,.069,.116),bank23.rgb*bank23.rgb,.57);
+ water=lerp(water,lerp(channel23,sky,.165+.33*fres),far23*.704);
+ float a=saturate(.136+.212*Data.g+.643*smoothstep(120.,528.,r)+.743*fres);
+ return float4(water,a*lerp(1.,water23,far23)*(1.-smoothstep(345000.,517000.,Eye.z)));
+}
+float4 oceanWind=Texture2DSampleLevel(WindSea,WindSeaSampler,tc,mip);
+float3 horizon=lerp(float3(.505,.657,.767),float3(.192,.369,.568),Zone.b);
+float2 drift=float2(-.023,.018)*T;
+float2 q=float2(.027*p.x+.039*p.y,.039*p.x-.027*p.y);
+float4 swell=Texture2DSampleLevel(Wave,WaveSampler,p.xy*.0091+.38*drift,min(7.,mip+1.));
+float4 ripple=Texture2DSampleLevel(Wave,WaveSampler,q-drift+.045*swell.xy,clamp(log2(max(.5,r*.059)),0.,7.));
+float2 grad=(swell.xy-.5)*.132+(ripple.rg-.5)*.158;
+[branch] if(Zone.x>.998){
+ float up=saturate(-V.z-dot(V.xy,grad));
+ float snell=smoothstep(.615,.766,up);
+ float3 beam=float3(sun.xy*.744,sqrt(max(.0,1.-dot(sun.xy,sun.xy)*.554)));
+ float3 radiance=lerp(float3(.004,.104,.151),float3(.281,.733,.821),snell);
+ radiance+=float3(1.,.877,.608)*pow(saturate(dot(-V,beam)-.31*grad.x),61.);
+ radiance*=.73+.488*ripple.b+.242*swell.a;
+ return float4(radiance,(.496+.494*up)*(1.-smoothstep(104.,316.,r)));
+}
+float4 geo=float4(.0,.0,.25,.47);
+[branch]if(shoreline>.002&&sea>.035){
+ float l=max(0.,mip-3.8);
+ geo=Region.x>.5?Texture2DSampleLevel(Orogen,OrogenSampler,bath,l):Texture2DSampleLevel(Littoral,LittoralSampler,bath,l);
+}
+float3 ocean=lerp(float3(.0017,.034,.099),float3(.005,.086,.179),saturate(.37*oceanWind.g+.85*oceanWind.b));
+ocean=lerp(ocean,float3(.009,.242,.289)*(.72+.39*geo.a),shoreline*geo.b*geo.b);
+float2 sk=p.xy/196608.+.5+T*float2(-.000076,.000027);
+float4 cast=Texture2DSampleLevel(Mantle,MantleSampler,sk+sun.xy*.026/max(.22,sun.z),max(.1,mip-4.3));
+float cloudShadow=1.-sea*(.319*cast.r+.071*cast.a);
+float3 glintColour=float3(1.,.828,.576);
+float3 mirror=normalize(float3((oceanWind.rg-.5)*-.082,1.));
+float distant=smoothstep(562.-157.*Budget.x,1320.-384.*Budget.x,r);
+float rSun=saturate(dot(sun,reflect(-V,mirror)));
+float steel=1.-saturate(abs(V.z));
+float bright=pow(rSun,94.)*.615+pow(rSun,18.)*.073;
+float3 farCol=lerp(ocean,horizon,.074+.782*steel*steel*steel*steel)+glintColour*bright;
+farCol=lerp(farCol*cloudShadow,horizon,1.-exp2(-max(.0,r-342.)*.000086));
+farCol+=float3(.175,.244,.292)*smoothstep(.62,.92,oceanWind.a)*sea*cloudShadow*(1.-smoothstep(2304.,10403.,r));
+float rimAlpha=1.-smoothstep(19642.,54760.,r);
+[branch] if(distant>.999)return float4(farCol,rimAlpha);
+float2 tiny=Texture2DSampleLevel(Wave,WaveSampler,p.xy*.163+1.331*drift+.018*ripple.rg,clamp(log2(max(1.,.268*r)),0.,7.)).rg-.5;
+float atten=1.-smoothstep(111.,847.,r);
+grad=(grad+.085*tiny*(1.-smoothstep(42.,248.,r)))*(.514+sea*.54)*(1.-.43*ice);
+float4 foam=float4(.5,.5,0.,0.);
+[branch]if(sea>.008){
+ float t=frac(T*.09375)*64.;
+ float i=floor(t),j=frac((i+1.)/64.)*64.;
+ float2 a=frac((p.xy+4.4*(oceanWind.xy-.5))/128.);
+ float2 off=(a*504.+4.)/4096.;
+ float2 u=off+.125*float2(i-8.*floor(i*.125),floor(i*.125));
+ float2 w=off+.125*float2(j-8.*floor(j*.125),floor(j*.125));
+ foam=lerp(Texture2DSampleLevel(Combers,CombersSampler,u,min(2.14,mip)),Texture2DSampleLevel(Combers,CombersSampler,w,min(2.14,mip)),frac(t));
+ // Reuse the actual long-wave phases from Swell, including the cross swell.
+ float crossWave=sin(dot(p.xy,float2(.028,.014))-.124*T);
+ float phase=dot(p.xy,float2(.231,.094))-.98*T+sea*1.62*crossWave;
+ float2 slope=1.08*float2(.061,.044)*cos(dot(p.xy,float2(.061,.044))-.596*T+.716*crossWave);
+ slope+=.62*float2(.029,-.021)*cos(dot(p.xy,float2(.029,-.021))-.435*T+.91);
+ slope+=.552*float2(.231,.094)*(cos(phase)+.29*cos(2.*phase+.23));
+ slope+=.205*float2(-.069,.378)*cos(dot(p.xy,float2(-.069,.378))-1.48*T+1.98-1.23*crossWave);
+ grad+=sea*(slope*atten+.328*(foam.rg-.5)+.102*(oceanWind.rg-.5));
+}
+float wake=0.;
+[branch] if(Keel.z>.001&&r<29.){
+ float2 rel=p.xy-Keel.xy,side=float2(-Course.y,Course.x);
+ float aft=3.85-dot(rel,Course.xy);
+ float s=dot(rel,side);
+ float arm=abs(s)-.73-.391*max(.0,aft);
+ float f=Keel.z*smoothstep(.035,2.54,aft)*(1.-smoothstep(8.,26.,aft))*exp2(-1.76*arm*arm/(.484+.137*max(.0,aft)));
+ grad+=f*(side*sign(s)*.127*cos(arm*4.17-aft*.58+T*2.1)+.142*tiny);
+ wake=f*.67*smoothstep(.338,.935,.69*ripple.b+.501*swell.b);
+}
+float3 N=normalize(float3(-grad,1.));
+float3 refl=reflect(-V,N);
+float fres=1.-saturate(abs(dot(N,V)));
+float F=.022+.969*fres*fres*fres*fres*(.63+.37*fres);
+float shine=saturate(dot(refl,sun));
+float glint=pow(shine,lerp(132.,712.,atten))*(.82+2.31*atten)+pow(shine,56.)*.185;
+float4 plume=Texture2DSampleLevel(Mantle,MantleSampler,sk+refl.xy*.02436/max(.051,refl.z),3.76);
+float3 sky=lerp(horizon,float3(.019,.102,.32),smoothstep(.004,.561,refl.z));
+sky=lerp(sky,float3(.146,.233,.34)+plume.g*float3(.817,.767,.71),plume.r*.76*smoothstep(.012,.268,refl.z));
+float2 bank=(p.xy+float2(1280.,768.))/float2(3072.,1536.);
+float2 edge=min(bank,1.-bank);
+float gorge=(1.-Region.x)*smoothstep(.0,.052,min(edge.x,edge.y));
+float shadow=cloudShadow;
+[branch]if(gorge>.002){
+ float4 shade=Texture2DSampleLevel(Passage,PassageSampler,clamp(bank,.001,.999),.21);
+ shadow*=lerp(1.,shade.r,gorge);
+ float2 dir=refl.xy/float2(3072.,1536.);
+ float4 a=Texture2DSampleLevel(Passage,PassageSampler,clamp(bank+dir*47.,.001,.999),.9);
+ float4 b=Texture2DSampleLevel(Passage,PassageSampler,clamp(bank+dir*156.,.001,.999),1.65);
+ float4 c=Texture2DSampleLevel(Passage,PassageSampler,clamp(bank+dir*391.,.001,.999),2.21);
+ float3 roof=float3(a.a*a.a,b.a*b.a,c.a*c.a)*484.;
+ float3 hit=smoothstep(-.034,.108,(roof-1.45)/float3(47.,156.,391.)-max(.006,refl.z));
+ float block=max(hit.x,max(hit.y,hit.z))*gorge;
+ float canopy=lerp(lerp(.187+.13*c.g,.043+.286*b.g,hit.y),.018+.261*a.g,hit.x);
+ sky=lerp(sky,float3(.006,.027,.024)+float3(.298,.472,.295)*canopy,block);
+ glint*=1.-block;
+}
+float3 body=lerp(float3(.021,.256,.209),lerp(float3(.003,.067,.077),ocean,sea),saturate(.16+Data.g*.92));
+body=lerp(body,float3(.024,.196,.267),ice)*(.84+.216*swell.b)*lerp(float3(.318,.484,.636),float3(1.146,1.04,.91),shadow);
+// Compression crests, broken foam tips and narrow shallow breakers only.
+float crest=smoothstep(.398,.907,.71*foam.b+.61*foam.a+.037*oceanWind.a);
+float tips=smoothstep(.347,.74,.56*swell.a+.50*ripple.b);
+float foamBand=crest*(.32+.68*tips);
+float surf=shoreline*smoothstep(.763,.978,geo.b)*smoothstep(.36,.801,.67*oceanWind.a+.67*foam.a+.12*swell.b);
+float white=saturate(.61*wake+sea*(.79*foamBand+.56*surf)+Data.b*.195*smoothstep(.58,.91,ripple.b));
+float3 water=lerp(body,sky,F*(1.-ice*.4))+glintColour*glint*shadow;
+water=lerp(water,float3(.727,.849,.877)*(.415+.585*shadow),white);
+float a=.078+.296*Data.g+.652*smoothstep(52.,231.,r)+.884*F+.122*(1.-shadow);
+a=saturate(lerp(a,.313+.202*F,ice)+white*.68+glint*shadow*.31);
+water=lerp(water,float3(.036,.267,.324),Zone.x);
+return float4(lerp(water,farCol,distant),lerp(a,rimAlpha,distant));

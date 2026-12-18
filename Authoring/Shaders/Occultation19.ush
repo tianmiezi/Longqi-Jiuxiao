@@ -1,0 +1,10 @@
+// The solar penumbra is linear in chord length, almost identical to
+// angle here. It never acts outside a 16 degree neighbourhood of the sun.
+float sunOcc=saturate((key.z+Light.z+.014)/.028);
+float separation=length(key-moonAxis);
+sunOcc*=saturate((separation-max(.0,FrameKm.y-.0154))/.0308);
+float corona=saturate((length(view-key)-.03490)/.24345);
+float solarTransmission=1.-.976*sunOcc*(1.-corona);
+float disk=saturate((view.z+Light.z+.0001)/.00436);
+float moonTransmission=saturate((length(view-moonAxis)/max(.0001,FrameKm.y)-.968)/.066);
+float stellarTransmission=Light.x*solarTransmission*disk*moonTransmission;

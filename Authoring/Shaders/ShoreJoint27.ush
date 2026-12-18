@@ -1,0 +1,24 @@
+// Both rays use sea level and the same bilinearly filtered shoreline.
+// 'shoreXY27' is the ray intersection, not a point on a recessed terrain
+// skirt. A projecting sand shelf must keep its true chart coordinates.
+float2 st27=.5+shoreXY27/float2(64000.,48000.);
+float edge27=min(min(st27.x,st27.y),min(1.-st27.x,1.-st27.y));
+float mip27=clamp(log2(max(1.,range27*.000086)),0.,5.4);
+float4 band27=Texture2DSampleLevel(Country,CountrySampler,clamp(st27,.001,.999),mip27);
+float4 map27=Texture2DSampleLevel(RimTex,RimTexSampler,clamp(st27,.001,.999),max(0.,mip27-.85));
+float line27=688.*(map27.r-.5)+4.1*sin(.044*shoreXY27.y+.037*shoreXY27.x)+1.8*cos(.079*shoreXY27.x-.106*shoreXY27.y);
+float feather27=min(41.,4.9+.0011*range27);
+float solid27=smoothstep(-feather27,feather27,line27);
+float foam27=1.-smoothstep(feather27,feather27+7.,abs(line27+5.8));
+float sand27=1.-smoothstep(3.,88.,line27+24.*map27.b);
+float crest27=.67+.28*sin(.12*shoreXY27.x+.061*shoreXY27.y+T*.37);
+float shelf27=saturate(.18+.82*map27.g);
+float3 chartColor27=band27.rgb*band27.rgb;
+float3 shallow27=lerp(float3(.004,.032,.077),float3(.011,.193,.211),shelf27*shelf27);
+shallow27=lerp(shallow27,float3(.065,.39,.364),smoothstep(-103.,-8.,line27)*.84);
+float3 sandColor27=lerp(float3(.476,.388,.231),float3(.225,.262,.215),map27.b);
+float3 beach27=lerp(shallow27,lerp(chartColor27,sandColor27,sand27*.845),solid27);
+beach27=lerp(beach27,float3(.598,.784,.738),foam27*(.21+.27*crest27));
+float veil27=1.-exp2(-range27*.000053);
+float3 strand27=lerp(beach27*illum27,float3(.266,.408,.609),veil27);
+float amount27=smoothstep(.001,.031,edge27)*smoothstep(258.,829.,Eye.z*.01);

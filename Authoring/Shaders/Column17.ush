@@ -1,0 +1,52 @@
+// Separate extinction and in-scattering on the true spherical chord.
+// Optical absorption attenuates both paths. It is never a source of light.
+{
+ float H=max(0.,FrameKm.x);
+ float O=6380.+H;
+ float d=Light.z;
+ float span=ray16.z+d;
+ float q=ground16?-sqrt(saturate(-span/max(.000001,1.-d))):sqrt(saturate(span/(1.+d)));
+ float u=(ground16?511.5:512.5)+511.*q;
+ float2 lut=float2(u/1024.,(.5+511.*saturate(log2(1.+H)/17.))/512.);
+ float3 loss=Texture2DSampleLevel(Chord,ChordSampler,lut,0.).rgb;
+ float4 source=Texture2DSampleLevel(Incident,IncidentSampler,lut,0.);
+ loss*=loss;source*=source;
+ float towards=max(0.,-O*ray16.z);
+ float3 ring=normalize(float3(.0,.0,O)+ray16*(ground16?end16*.91:towards)+float3(.00001,.00001,.0));
+ float cosS=dot(ring,sun16);
+ float cosine=dot(ray16,sun16);
+ float day=smoothstep(-.132,.154,cosS);
+ float twilight=exp2(-32.*abs(cosS+.019));
+ float3 lit=lerp(float3(1.,.315,.097),float3(.82,.94,1.13),smoothstep(-.097,.252,cosS));
+ float rayPhase=.448*(1.+cosine*cosine);
+ float miePhase=rsqrt(max(.043,1.6084-1.56*cosine));
+ miePhase=min(9.,.143*miePhase*miePhase*miePhase);
+ float3 ambient=float3(.015,.037,.087)*day+float3(.009,.023,.06)*(.054+FrameKm.z*saturate(dot(ring,MoonDir)))*(1.-day);
+ float3 scattered=source.rgb*(ambient+day*lit*rayPhase)+source.a*(.26+miePhase)*day*lit;
+ // The high air's shorter scale height is resolved by the tangent itself.
+ // Only a narrow, directional sunset contribution remains at the terminator.
+ if(ground16){
+    // High albedo cloud decks do not sit at the surface. Attenuate the
+    // shorter outgoing column above their tops. A full sea-level path would
+    // warm every cloud along the limb and exaggerate Chappuis absorption.
+    float lightDeck=max(saturate(fog16),smoothstep(.183,.594,dot(col16,float3(.23,.63,.14))));
+    float cloud22=lightDeck*smoothstep(8.,28.,H)*day;
+    loss*=1.-cloud22*float3(.181,.359,.412);
+    scattered*=1.-.214*cloud22;
+    scattered+=float3(.0,.056,.088)*cloud22*source.b;
+ }else{
+    float tangent=ray16.z<0.?max(0.,O*sqrt(saturate(1.-ray16.z*ray16.z))-6380.):H;
+    float shine=exp2(-.129*abs(tangent-10.))*smoothstep(10.,44.,H)*(1.-smoothstep(.0,.085,ray16.z));
+    float horizon=smoothstep(.0,.72,source.b);
+    scattered+=shine*(float3(.0008,.031,.207)*day+float3(.279,.056,.011)*twilight);
+    scattered+=horizon*horizon*float3(.151,.167,.191)*day*(.70+.30*cosine);
+ }
+ col16=col16*(1.-loss)+max(0.,scattered);
+ if(ground16){
+    // Preserve the red terminator. On the illuminated side the long air
+    // path blends into the blue skylight, including diffuse cloud light.
+    float edge=saturate(1.+span*3.79)*smoothstep(.112,.426,cosS)*smoothstep(11.,31.,H);
+    col16.g+=edge*max(.0,.64*col16.r+.36*col16.b-col16.g)*.94;
+    col16.r*=1.-.117*edge;
+ }
+}

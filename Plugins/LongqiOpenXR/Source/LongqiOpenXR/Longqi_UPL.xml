@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Keep runtime discovery available for devices using the Khronos fallback. -->
+  <init>
+    <setBoolFromProperty result="useLongqiSDK28" ini="Engine" section="Longqi.XR" property="OfficialPICO28" default="false"/>
+  </init>
+  <androidManifestUpdates>
+    <log text="LONGQI_XR advertise handheld-free VR and runtime broker discovery"/>
+    <addPermission android:name="org.khronos.openxr.permission.OPENXR"/>
+    <addPermission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM"/>
+    <!-- The OpenXR extension implements hands, but the Neo3 shell uses
+         the application's PICO declaration before it starts UE. -->
+    <if condition="useLongqiSDK28"><false>
+      <addPermission android:name="com.picovr.permission.HAND_TRACKING"/>
+      <addElements tag="application" once="true">
+         <meta-data android:name="handtracking" android:value="1"/>
+         <meta-data android:name="Hand_Tracking_HighFrequency" android:value="0"/>
+      </addElements>
+    </false></if>
+    <removePermission android:name="com.android.vending.CHECK_LICENSE"/>
+    <removePermission android:name="com.android.vending.BILLING"/>
+    <addElements tag="manifest" once="true">
+      <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+      <uses-feature android:name="android.hardware.faketouch" android:required="false"/>
+      <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00401000" android:required="true"/>
+      <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1"/>
+      <queries>
+        <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker"/>
+        <intent><action android:name="org.khronos.openxr.OpenXRRuntimeService"/></intent>
+        <intent><action android:name="org.khronos.openxr.OpenXRApiLayerService"/></intent>
+      </queries>
+    </addElements>
+    <addElements tag="application" once="true">
+       <meta-data android:name="pvr.app.type" android:value="vr"/>
+       <meta-data android:name="controller" android:value="1"/>
+    </addElements>
+    <loopElements tag="activity">
+      <setStringFromAttribute result="className" tag="$" name="android:name"/>
+      <setBoolIsEqual result="isGame" arg1="$S(className)" arg2="com.epicgames.unreal.GameActivity"/>
+      <if condition="isGame"><true>
+        <addElements tag="intent-filter" once="true">
+          <category android:name="com.picovr.intent.category.VR"/>
+        </addElements>
+      </true></if>
+    </loopElements>
+  </androidManifestUpdates>
+</root>

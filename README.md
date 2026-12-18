@@ -1,0 +1,35 @@
+# 龙御九霄 · 0.28
+
+一款以中国龙为坐骑的 PICO 一体机沉浸式飞行作品。双手抓住龙角，沿湖谷、河道、珊瑚礁和云层飞到近地轨道。可从菜单选择六处观兽点，也可开启导览。项目以游览和操控为主，没有战斗、联网、付费或账号要求。
+
+## 运行评审包
+
+使用随参赛材料提供的 Longqi-Complete-arm64.apk。包名 `com.longqi.jiuxiao.complete`，版本 0.28，versionCode 28，ARM64，Vulkan，ASTC，Development。资源内置在 APK 中。需要兼容的 PICO 头显，开发和测试目标为 Neo3，保留手柄输入。手势模式要求系统提供手部追踪并在头显设置中开启。运行不依赖电脑或外接支架。
+
+坐稳后面向前方。头部朝向控制菜单指针，捏合或停留可确认，手柄 A 或 X 也可确认。进入游戏后双手自然半握，虚拟手会自动握住龙首上的两只角。平稳保持，改变两手相对姿态即可操控。先松开双手，再在胸前翻起一只手掌短暂停留可唤回菜单，也可按 B 或 Y。建议初次体验先在“设置 → 骑乘与导览”中开启“减晕骑乘”，再用选择地点进入导览。全程保持视野内有足够光线，感到不适请停止体验。
+
+## 编译同一份项目
+
+此仓库是本次 Android 构建输入的独立快照。使用 Windows、短的本地目录、PowerShell 7、UE 5.7.4 安装版及其 Android 平台文件、Visual Studio 2022 的 C++ 工具链。使用已配置的 Android SDK 35、Build Tools 35.0.1、NDK 27.2.12479018 和 JDK 21。UE、官方 PICO 插件、个人密钥和缓存不在 Git 中。首次烘焙需要引擎和 Android 工具链可用。
+
+1. 将工程检出到本地，例如 `D:\LQ`。确认已取得二进制资产，未用文本过滤器改写。远景数据共 17,482 个文件，已包含材质、地图、手势与控制器映射、模型和配乐，构建不需重新生成这些资源。
+2. 取得 [PICO 官方 UE 插件指定版本 ZIP](https://codeload.github.com/Pico-Developer/PICO-Unreal-Integration-SDK/zip/85ad9be50bc822eb789d967bd24a7326457b5010)，约 427 MB。遵守 [SDK 原仓库](https://github.com/Pico-Developer/PICO-Unreal-Integration-SDK/tree/85ad9be50bc822eb789d967bd24a7326457b5010) 所附许可。归档 SHA-256 为 `4645fa6d704327d771df07860b6ea63505595af97f866ddc06cd68339fe4f4e7`。准备脚本只解包 UE 5.7 所用 PICOOpenXR 6.0.0，会拒绝哈希或原有内容冲突。
+3. 在仓库根目录执行下列命令，示例路径按本机安装位置替换。
+
+```powershell
+pwsh -NoProfile -File .\Setup\Prepare-Pico.ps1 -Archive 'D:\SDK\PicoUnreal600.zip'
+pwsh -NoProfile -File .\Setup\Build-Pico.ps1 -Engine 'D:\Epic\UE_5.7' -CheckOnly
+pwsh -NoProfile -File .\Setup\Build-Pico.ps1 -Engine 'D:\Epic\UE_5.7'
+```
+
+检查模式核对引擎版本、插件描述、地图和数据，并不执行编译。第三行先编译 Win64 编辑器目标，再调用 RunUAT 构建 Android ASTC，默认输出在 `Saved/Release`。如构建机尚未配置 SDK，请先按 UE Android 环境要求完成 Turnkey 配置。请勿在同一引擎中重复安装同名插件。个人开发签名由本地构建环境提供，重新打包的签名、时间戳和文件摘要可能不同，测试覆盖安装请使用同一签名。
+
+## 结构及版本说明
+
+- `WildCape.uproject` 与 `Config` 固定 Android 平台插件、渲染、输入和打包设置。默认启动地图为 `/Game/XR/XR_World`。另有三张内部测试地图。
+- `Source/WildCape` 包含自由飞行、骑乘镜头、手势、菜单、动物、地形流送、音乐和轨道体验。`Plugins/LongqiOpenXR` 为本项目的 OpenXR 扩展。
+- `Content/XRAtlas`、`XRFar`、`XRSkin` 和 `Survey/FlightAudio` 为运行数据。`XRKit` 已带 PICO 输入映射，`XRFlight` 已带运行材质。历史编辑器离线导出器中可见本机路径，构建和运行均使用已提交数据。
+- `Authoring` 仅供查阅部分材质源码与动物纹理算法，运行和编译均以已保存的 UE 资产为准。`graphs.py` 是在材质生成环境内执行的片段。
+- 0.28 在 0.27 的手势抓角、转向增稳与起步、龙身跟随、河床和月面动态基础上细化鹿、鲸、海豚，增加绿海龟、蝠鲼和白鹭。按距离切换网格，仅激活附近栖息地。新增观兽选择与循环导览入口，Android 接入 PICOOpenXR 6.0.0。
+
+本快照只包含参赛项目。相关代码、美术、音乐和第三方依赖的许可范围以各自权利人授权为准。
