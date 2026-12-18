@@ -13,7 +13,7 @@
 | 选景入口 | 27 | 28 |
 | 文件清单 | [Neo 工程摘要](evidence/neo.json) | [Space 工程摘要](evidence/space.json) |
 
-[GitHub Release](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-neo-0.35-space-1.0.25) 附两个 APK、图文说明、`release.json` 和 `SHA256SUMS.txt`。两份安装包为 Android ARM64 Development 构建。APK 内置资源。Neo 以构建时的源码提交为准。主分支后续增加的文档不参与打包。发布页自动提供的源码压缩包只跟随标签所指向的提交。
+[GitHub Release](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-neo-0.35-space-1.0.25) 附两个 APK、原图压缩包、`release.json` 和 `SHA256SUMS.txt`。两份安装包为 Android ARM64 Development 构建。APK 内置资源。Neo 以构建时的源码提交为准。主分支后续增加的文档不参与打包。发布页自动提供的源码压缩包只跟随标签所指向的提交。
 
 | 文件 | SHA-256 |
 | --- | --- |
