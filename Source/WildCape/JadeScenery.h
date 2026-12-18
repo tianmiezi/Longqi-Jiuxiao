@@ -48,6 +48,10 @@ struct FJadeScenery {
  UMaterialInstanceDynamic *Shore22=nullptr,*Cascade22=nullptr,*Inland21=nullptr,*Grotto=nullptr,*Terrain=nullptr,*Crest=nullptr,*Swell=nullptr,*Sky=nullptr,*Grove=nullptr,*Mist=nullptr,*Earth=nullptr,*StarInk=nullptr;
  UMaterialInterface* Ink=nullptr;
  UMaterialInstanceDynamic* Wild27=nullptr;
+ TSharedPtr<struct FJadeMoon33> Moon33;
+ bool BeginMoon33(UMaterialInstanceDynamic* soil,UMaterialInstanceDynamic* sky);
+ void DrawMoon33(const FVector& eye,const FVector& focus,double elapsed);
+ void ReleaseMoon33();
  TSharedPtr<struct FJadeCourt32> Court32;
  float BasinWeight32=0.f;
  UMaterialInstanceDynamic *Stone32=nullptr,*Swim32=nullptr;

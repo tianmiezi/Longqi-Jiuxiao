@@ -282,6 +282,22 @@ void FJadeScenery::Initialize(AActor* owner,USceneComponent* parent,UMaterialInt
     auto* mid=UMaterialInstanceDynamic::Create(base?base:ink,owner);
     saved.Add(mid);return mid;
  };
+ if(JadeField::Lunar()){
+    Crest=material(TEXT("Pearl"));
+    auto* soil=material(TEXT("Mare33"));
+    auto* limb=material(TEXT("SkyMoon33"));
+    if(BeginMoon33(soil,limb)){
+#if WITH_EDITOR
+       if(SurveyMode)FAssetCompilingManager::Get().FinishAllCompilation();
+#endif
+       return;
+    }
+    // A broken or partial installation can still return to the island.
+    ReleaseMoon33();
+    JadeField::Current=JadeField::EMap::Island;
+    if(!JadeField::Survey.Load()){FPlatformMisc::RequestExit(false);return;}
+    UE_LOG(LogTemp,Error,TEXT("XR_LUNA33 damaged data, returning to island"));
+ }
  Relief=material(TEXT("Buttress"));
  Reflection=material(TEXT("LookingGlass"));
  OuterWater=material(TEXT("Reach"));
@@ -900,6 +916,7 @@ void FJadeScenery::Effects(const Eastern::FCloudDragon& d,double time){
  }
 }
 void FJadeScenery::End(){
+ ReleaseMoon33();
  ReleaseCourt32();
  for(auto p:Pod27)if(p.IsValid())p->DestroyComponent();
  Live27=0;Pod27.Reset();

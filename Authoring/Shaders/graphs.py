@@ -86,4 +86,12 @@ if choose('basin'):
  make('M_Cascade22',u.BlendMode.BLEND_TRANSLUCENT)
  dual('Cascade22',dict(P=pos(),Eye=eye(),Base=colour(),Data=coords(),T=clock(),Noise=tex('Daylight'),Wave=tex('Tide'),Zone=vec('Atmosphere')))
  done()
+if choose('moon33'):
+ make('M_Mare33')
+ v=colour()
+ main_rgb('Mare33',dict(Pt=pos(),Eye=eye(),Flags=coords(),Co=v,Visibility=(v,'A'),Normal33=node('PixelNormalWS',-1420,300),KeyLight=var('KeyLight',(-.3766,-.8075,.454)),Dust=tex('Dust33'),Bowl=tex('Impact33')))
+ done()
+ make('M_SkyMoon33')
+ main_rgb('SkyMoon33',dict(Pt=pos(),Eye=eye(),Orbit=var('Orbit',(.181,.0,.084125)),KeyLight=var('KeyLight',(-.3766,-.8075,.454)),Bearing=var('Bearing',(.966,.144,.216)),Geoid=tex('Terra33'),Clouds=tex('Weather33')))
+ done()
 u.log("XR_ASSETS_DONE")

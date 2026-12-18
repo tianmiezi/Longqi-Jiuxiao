@@ -211,6 +211,10 @@ void ALongqiXR::Decide(int id){
     case Row::Detail27:MenuMode27(8);return;
     case Row::Keys:MenuMode27(3);return;
     case Row::Court32:LoadRoute(TEXT("World"),18);return;
+    case Row::Moon33:MenuMode27(12);return;
+    case Row::MoonHome33:case Row::MoonPlain33:case Row::MoonGorge33:case Row::MoonBasin33:
+    case Row::MoonCliff33:case Row::MoonCrater33:case Row::MoonWest33:case Row::MoonFar33:case Row::MoonClaw33:
+       LoadRoute(TEXT("World"),19+(id-Row::MoonHome33));return;
     case Row::Estuary27:LoadRoute(TEXT("World"),11);return;
     case Row::Quit:MenuMode27(9);return;
     case Row::QuitNow27:id=Row::Quit;break;
@@ -260,6 +264,7 @@ void ALongqiXR::Decide(int id){
        if(id==Row::CompactOff||id==Row::CompactOn){
           if(!FitPortableRig(!CompactPreset))break;
           CompactPreset=!CompactPreset;Scenery->Compact=CompactPreset;Scenery->Tight=false;Pressure=0.;
+          if(Scenery->Moon33)break;
           Scenery->Globe->DestroyComponent();Scenery->Planet();
           Scenery->Layer->DestroyComponent();Scenery->SeaMirror->DestroyComponent();Scenery->Horizon();
           UE_LOG(LogTemp,Display,TEXT("XR_RANGE compact=%d"),CompactPreset);
@@ -310,7 +315,8 @@ void ALongqiXR::CheckMenu(int i){
        FKey(key),i==frame?IE_Pressed:IE_Released,i==frame?1.f:0.f));
  };
 #if WITH_EDITOR
- const bool court32=FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
+ const bool moon33=FParse::Param(FCommandLine::Get(),TEXT("XRMoonMenu33"));
+ const bool court32=moon33||FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
  if(!court32)
 #endif
     click(TEXT("LongqiNeo_Right_B_Click"),14);
@@ -330,7 +336,7 @@ void ALongqiXR::CheckMenu(int i){
           if(Page==5)wanted=visit?Row::WildSites27:Row::Coral;
           if(Page==10)wanted=Row::Pod27;
        }
-       if(court32)wanted=Page==1?Row::Court32:Row::Atlas;
+       if(court32)wanted=Page==12?Row::MoonHome33:Page==1?(moon33?Row::Moon33:Row::Court32):Row::Atlas;
        int pick=Choices.Find(uint8(wanted));
        if(pick<0){UE_LOG(LogTemp,Error,TEXT("XR_CHECK_FAIL menu22 target=%d page=%d"),wanted,Page);AnyFailed=true;return;}
        const int phase=i%8;

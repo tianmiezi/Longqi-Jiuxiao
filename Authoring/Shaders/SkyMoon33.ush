@@ -1,0 +1,84 @@
+// One distant sphere with light on the same side as the terrain. Orbit.xyz:
+// unwrapped surface longitude (turns), differential cloud rotation, angular radius.
+float3 ray=normalize(Pt.xyz-Eye.xyz);
+float3 north=float3(0,0,1);
+float3 dir=normalize(Bearing.xyz);
+float3 sun=normalize(KeyLight.xyz);
+float3 right=normalize(cross(north,dir));
+float3 up=cross(dir,right);
+float pixel=max(.000012,max(length(ddx(ray)),length(ddy(ray))));
+float3 pole=normalize(.322*right+.915*up-.241*dir);
+float sunD=length(ray-sun);
+float rad=Orbit.z;
+float2 q=float2(dot(ray,right),dot(ray,up))/sin(rad);
+float r2=dot(q,q);
+float px=max(.0005,pixel/sin(rad));
+float3 color=float3(.19,.278,.465);
+float3 starDir=ray;
+// Octahedral star atlas, so neither celestial pole becomes a bright knot.
+float3 op=starDir/(abs(starDir.x)+abs(starDir.y)+abs(starDir.z));
+float2 h=op.z>=0.?op.xy:(1.-abs(op.yx))*sign(op.xy);
+float3 skyglow=0.;
+[unroll]for(int k=0;k<2;k++){
+ float span=k==0?145.:57.;
+ float2 st=h*span+(k==0?5.6:34.65);
+ int2 cell=(int2)floor(st);
+ uint code=asuint(cell.x)*0x32f471abU+asuint(cell.y)*0x99ed16dbU+uint(k)*611813U;
+ code^=code>>16;code*=0x7feb352dU;code^=code>>15;code*=0x846ca68bU;code^=code>>16;
+ float4 s=float4((code>>24)&255U,(code>>16)&255U,(code>>8)&255U,code&255U)/255.;
+ float2 p=frac(st)-(.19+.62*s.xy);
+ float2 pX=ddx(h)*span,pY=ddy(h)*span;
+ float2 id=float2(p.x*pY.y-p.y*pY.x,p.y*pX.x-p.x*pX.y);
+ float delta=dot(id,id)/max(1.e-12,pow(abs(pX.x*pY.y-pX.y*pY.x),2.));
+ float radi=exp2(-delta*(k==0?3.9:2.53));
+ float value=radi*smoothstep(k==0?.879:.928,1.,s.z)*lerp(128.,k==0?642.:1810.,s.w*s.w);
+ skyglow+=value*lerp(float3(.67,.79,1.0),float3(1.0,.87,.66),s.x);
+}
+color+=skyglow;
+color+=float3(1.,.83,.66)*(pow(saturate(1.-sunD*1.8),18.)*760.+min(2.1e5,3.2/(sunD*sunD+.000004)));
+color+=float3(1.,.94,.86)*(1.-smoothstep(.00458-pixel*.55,.00458+pixel*.55,sunD))*2.4e6;
+if(dot(ray,dir)>.5 && r2<2.25){
+ float r=sqrt(max(0.,r2));
+ float3 tangent=(right*q.x+up*q.y)/max(r,.0001);
+ float corona=lerp(.04,1.,smoothstep(-.28,.65,dot(sun,tangent)));
+ float fall=max(0.,r-1.);
+ float edge=saturate((1.-r)/px+.5);
+ float3 shell=corona*(float3(182.,978.,2700.)*exp(-fall*74.)+float3(38.,184.,555.)*exp(-fall*27.));
+ color+=shell;
+ if(r<1.+px){
+    float z=sqrt(saturate(1.-r2));
+    float3 normal=normalize(right*q.x+up*q.y-dir*z);
+    float3 prime=normalize(-dir+pole*dot(dir,pole));
+    float3 east=normalize(cross(prime,pole));
+    float sine=clamp(dot(normal,pole),-.999999,.999999);
+    float lon=atan2(dot(normal,east),dot(normal,prime));
+    float2 uvE=float2(.5+lon*.159154943+Orbit.x,.5-asin(sine)*.318309886);
+    float lod=max(0.,log2(px*310.*rsqrt(max(.04,1.-sine*sine)) / max(.31,z))-.39);
+    float2 uvC=uvE+float2(Orbit.y*(1.-.35*sine*sine),.003*sin(10.*sine+Orbit.y*31.));
+    float3 dry=Texture2DSampleLevel(Geoid,GeoidSampler,uvE,lod).rgb;
+    // Cancel the underlying landscape at the *cloud* longitude, so the
+    // continents never ghost when the weather slips ahead of the rotation.
+    float3 oldLand=Texture2DSampleLevel(Geoid,GeoidSampler,uvC,lod).rgb;
+    float3 wet=Texture2DSampleLevel(Clouds,CloudsSampler,uvC,lod).rgb;
+    dry=pow(saturate(dry),2.2);oldLand=pow(saturate(oldLand),2.2);wet=pow(saturate(wet),2.2);
+    float cloud=saturate(dot((wet-oldLand)/max(.14,1.-oldLand),float3(.38,.41,.21)));
+    float cover=saturate((cloud-.009)*1.32);
+    float ocean=smoothstep(.008,.079,dry.b-dry.r);
+    float3 pigment=lerp(dry*float3(.91,.87,.71),dry*float3(.117,.265,.414)+float3(.0009,.006,.019),ocean);
+    pigment=lerp(pigment,float3(.745,.789,.86),cover);
+    float mu=dot(normal,sun);
+    float day=smoothstep(-.11,.11,mu);
+    float cosine=sqrt(saturate(mu*.92+.079));
+    float limb=pow(1.-z,2.2);
+    float3 atm=lerp(float3(.018,.045,.102),float3(.052,.268,.675),limb);
+    float gloss=pow(saturate(dot(reflect(-sun,normal),-dir)),76.)*ocean*(1.-cover);
+    float3 outgoing=(pigment*(.92-.39*limb)+atm*.62+gloss*float3(.11,.164,.174))*day*(.188+.812*cosine)*9720.;
+    outgoing+=float3(1.4,3.8,7.2)+dry*13.;
+    outgoing+=float3(1.,.281,.099)*exp(-abs(mu)*24.)*pow(1.-z,1.75)*614.;
+    outgoing+=shell*smoothstep(.885,1.,r);
+    color=lerp(color,outgoing,edge);
+ }
+}
+// UE mobile LDR has no exposure or bloom pass. Match the PC fixed iris.
+float3 radiance=max(.0,color)*.000185;
+return saturate((radiance*(2.51*radiance+.03))/(radiance*(2.43*radiance+.59)+.14));

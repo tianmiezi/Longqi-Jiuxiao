@@ -218,7 +218,7 @@ void ALongqiXR::BeginPlay(){
  if(FParse::Param(args,TEXT("XRStandard")))CompactPreset=false;
  if(auto* gm=GetWorld()->GetAuthGameMode()){
     const auto spot=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Landing"));
-    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,18);
+    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,27);
     if(UGameplayStatics::HasOption(gm->OptionsString,TEXT("Calm22")))LowMotion22=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Calm22"))==TEXT("1");
     MenuTestStart=!UGameplayStatics::HasOption(gm->OptionsString,TEXT("Cabin"));
     if(!MenuTestStart)Intro=false;
@@ -829,7 +829,7 @@ void ALongqiXR::Tick(float seconds){
  if(Empty)MoveIndicators();
 // Publish the authored skyline and the near cells behind the welcome
  // panel on both renderers. Do not simulate flight during this preload.
- if(Held&&Welcome&&!Background&&!HeadsetOff&&Scenery&&Spirit){
+ if(Held&&Welcome&&!Background&&!HeadsetOff&&Scenery&&Spirit&&!Scenery->Moon33){
     Scenery->Stream(Spirit->Head,Spirit->Yaw);
  }
  if(!Held&&!Background){
@@ -1005,8 +1005,12 @@ void ALongqiXR::Validate(double dt){
        const bool sites=FParse::Param(FCommandLine::Get(),TEXT("XRSitesTest22"));
        const bool visit=FParse::Param(FCommandLine::Get(),TEXT("XRVisit27"));
        const bool court=FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
-       test(!MenuTestStart&&Atlas&&SpawnPoint==(court?18:visit?14:sites?10:2)&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
+       const bool moon33=FParse::Param(FCommandLine::Get(),TEXT("XRMoonMenu33"));
+       test(!MenuTestStart&&Atlas&&SpawnPoint==(moon33?19:court?18:visit?14:sites?10:2)&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
 #if WITH_EDITOR
+       if(moon33&&FParse::Param(FCommandLine::Get(),TEXT("XRMoonRide33"))){
+          test(Scenery&&Scenery->Moon33&&Spirit&&JadeField::Lunar()&&!Under&&(Spirit->Head-CheckStart).Size()>200.,TEXT("moon33_free_flight"));
+       }
        if(court&&FParse::Param(FCommandLine::Get(),TEXT("XRCourtRide32"))){
           const FVector rel=Spirit?Spirit->Head-FVector(-24200.,13000.,0.):FVector::ZeroVector;
           const double run=rel.Y*.9743700647852352-rel.X*.224951054343865;

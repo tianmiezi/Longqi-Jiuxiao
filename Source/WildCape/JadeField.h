@@ -7,15 +7,29 @@
 // Tiny game-only query surface. No reference to a desktop landscape asset,
 // a rendering thread or an Android file that has not been staged as UFS.
 namespace JadeField {
-enum class EMap : uint8 {None, River, Voyage, Island};
+enum class EMap : uint8 {None, River, Voyage, Island, Luna33};
 inline EMap Current=EMap::None;
 inline bool Active(){return Current!=EMap::None;}
 inline bool Island(){return Current==EMap::Island;}
+inline bool Lunar(){return Current==EMap::Luna33;}
+inline float (*MoonBed33)(double,double)=nullptr;
+static constexpr double LunarX=17200.,LunarY=14200.,LunarRadius=60000.;
+static constexpr double AirlessFloor=-40000.;
 inline double Ease(double a,double b,double x){
  const double u=FMath::Clamp((x-a)/(b-a),0.,1.);return u*u*(3.-2.*u);
 }
+// Only the explicit far approach starts facing the disc. The same
+// local-to-rider basis is used by motion and scenery. Tracked eyes and
+// controllers remain in their original space, including comfort mode.
+inline bool LunarApproach33=false;
+inline FQuat ApproachFrame33(double h){
+ if(!LunarApproach33||h<=120000.)return FQuat::Identity;
+ const double w=Ease(0.,1.,FMath::Loge(h/120000.)/4.106767);
+ const FVector side=FRotator(0.,19.5,0.).Quaternion().GetAxisY();
+ return FQuat(side,FMath::DegreesToRadians(-97.5*w));
+}
 // Physical metres are shared by flight, audio, cloud density and orbit.
-inline double SoundAltitude(double z){return z;}
+inline double SoundAltitude(double z){return Lunar()?105000.:z;}
 inline double Bell(double x){return FMath::Exp(-x*x);}
 inline double Centre(double x){
  return 32.*FMath::Sin(.00718*x+.23)+19.*FMath::Sin(.01346*x-.47)+10.*FMath::Sin(.00349*x+.82);
@@ -194,12 +208,13 @@ struct FChart {
 };
 inline FChart Survey;
 inline FSite Site(double x,double y){
+ if(Lunar())return {MoonBed33?MoonBed33(x,y):.0f,float(AirlessFloor),0,0,0,0};
  if(Island())return Survey.Sample(x,y);
  const double h=Landform(x,y);
  return {float(h),float(Rapids(x,y)),uint8(146.+69.*FMath::Sin(.014*x-.013*y)),123,0,uint8(x<1035.?255:0)};
 }
-inline float Bed(double x,double y){return Island()?Survey.Sample(x,y).Floor:float(Landform(x,y));}
-inline double Water(double x,double y){return Island()?Survey.Sample(x,y).Pool:Rapids(x,y);}
+inline float Bed(double x,double y){return Lunar()?(MoonBed33?MoonBed33(x,y):.0f):Island()?Survey.Sample(x,y).Floor:float(Landform(x,y));}
+inline double Water(double x,double y){return Lunar()?AirlessFloor:Island()?Survey.Sample(x,y).Pool:Rapids(x,y);}
 inline double Tide(double x,double y,double t){
  const double factor=Island()?1.:Ease(925.,1420.,x);
  const double g=FMath::Sin(.018*x+.027*y-.203*t),l=FMath::Sin(-.041*x+.019*y-.294*t+.61);
@@ -216,5 +231,5 @@ inline double Tide(double x,double y,double t){
 inline FVector DrawOrigin(const FVector& p){
  return p.Z>98000.?FVector(p.X,p.Y,p.Z-98000.):FVector::ZeroVector;
 }
-inline void Discard(){Current=EMap::None;Survey=FChart();}
+inline void Discard(){MoonBed33=nullptr;Current=EMap::None;Survey=FChart();}
 }

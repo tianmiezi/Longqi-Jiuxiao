@@ -649,8 +649,10 @@ void FCloudDragon::Advance(const FControls& c,double dt){
  const double skim=swimming?Ramp((Head.Z-datum+1.62)/2.37):0.;
  const double wetCruise=FMath::Lerp(DiveCruise,SurfaceCruise,skim);
  const double wetTop=FMath::Lerp(DiveRun,SurfaceRun,skim);
- const double cruise=wet?wetCruise:CruiseLimit;
- const double accel=walk?5.:wet?(c.Throttle>0.?42.+19.*skim:91.):52.-low*(c.Throttle>0.?27.:0.);
+ const bool lunar33=Portable&&JadeField::Lunar();
+ const bool sprint33=lunar33&&Mode==M::Air&&!Glide;
+ const double cruise=wet?wetCruise:sprint33?235.:CruiseLimit;
+ const double accel=walk?5.:sprint33?(c.Throttle>0.?93.:159.):wet?(c.Throttle>0.?42.+19.*skim:91.):52.-low*(c.Throttle>0.?27.:0.);
  Desired=Fit(Desired+c.Throttle*dt*accel,0.,walk?5.6:cruise);
  // Neutral hands recover from rest via the integrated airspeed setpoint.
  // A deliberate pull or the player's comfort limit always takes priority.
@@ -676,6 +678,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
     return waterPace22*v*(1.-drag*(.18+.82*Ramp(v/32.)));
  };
  double request=c.Slow?0.:Desired+Surge*(walk?2.7:wet?wetTop-cruise+(cruise-Desired)*(.16+.14*skim):MaxRun-CruiseLimit);
+ if(sprint33&&!c.Slow)request=FMath::Lerp(Desired,680.,Surge);
  if(wet)request=underLoad(request);
  // Lean into open water, but give the player time to read the end of
  // a bend. Sample the current course only. Never steer on the player's behalf.
@@ -694,7 +697,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
        }
     }
  }
- if(Mode==M::Air&&!Glide){
+ if(Mode==M::Air&&!Glide&&!lunar33){
     // The altitude law below the cloud deck uses the local bed or water.
     // Ignore individual crowns. An upwind sample starts braking before
     // reaching a ridge; never turn the local ground into a pitch command.
@@ -777,7 +780,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
        const double gap=Head.Z-Ground(Head.X,Head.Y,false);
        const double open=Portable&&!wet&&!walk?FMath::Max(Ramp((gap-43.)/488.),Ramp((Head.Z-4000.)/985.)):0.;
        request=FMath::Lerp(FMath::Min(request,cap),request,open);
-       Desired=FMath::Min(Desired,FMath::Lerp(ComfortLimit,CruiseLimit,open));
+       Desired=FMath::Min(Desired,FMath::Lerp(ComfortLimit,sprint33?cruise:CruiseLimit,open));
     }
     Speed=E(Speed,request,c.Slow||walk?7.9:ExitBlend>.22?1.98:wet?3.4:c.Boost?2.52:3.12,dt);
  }
@@ -809,19 +812,22 @@ void FCloudDragon::Advance(const FControls& c,double dt){
        TurningBack=false;Desired=ReturnSpeed;LookYaw=ReturnYaw;rate=0.;ExitBlend=.62;
     }
  }
- const double fromCenter=FVector2D(Head.X-2370,Head.Y).Size();
+ const double cx33=lunar33?JadeField::LunarX:2370.,cy33=lunar33?JadeField::LunarY:0.;
+ const double radius33=lunar33?JadeField::LunarRadius:Cape::Limit;
+ const double fromCenter=FVector2D(Head.X-cx33,Head.Y-cy33).Size();
  // Leave room for the boundary turn even when a full discharge approaches
  // it obliquely. Retain normal steering if flying back into the islands.
  bool earlyTurn=false;
- if(Head.Z<30000.&&(Storm.Driving()||Speed>98.||c.Boost)&&!wet&&fromCenter>Cape::Limit-950.){
-    const double outward=(FVector(Head.X-2370.,Head.Y,0.).GetSafeNormal()|FRotator(0.,Yaw,0.).Vector());
-    const double braking=Ramp((fromCenter-Cape::Limit+950.)/703.)*Ramp((outward+.21)/.38);
-    Speed=FMath::Lerp(Speed,FMath::Min(68.,Speed),braking);
-    earlyTurn=fromCenter>Cape::Limit-274.&&outward>0.;
+ const double room33=lunar33?Fit(470.+2.38*Speed,700.,4620.):950.;
+ if((lunar33||Head.Z<30000.)&&(Storm.Driving()||Speed>98.||c.Boost)&&!wet&&fromCenter>radius33-room33){
+    const double outward=(FVector(Head.X-cx33,Head.Y-cy33,0.).GetSafeNormal()|FRotator(0.,Yaw,0.).Vector());
+    const double braking=Ramp((fromCenter-radius33+room33)/(room33*.74))*Ramp((outward+.21)/.38);
+    Speed=FMath::Lerp(Speed,FMath::Min(lunar33?247.:68.,Speed),braking);
+    earlyTurn=fromCenter>radius33-(lunar33?FMath::Max(369.,1.19*Speed):274.)&&outward>0.;
  }
  if(Storm.Driving())Storm.Peak=FMath::Max(Speed,Storm.Peak);
- if((Head.Z<30000.&&fromCenter>Cape::Limit)||earlyTurn){
-    double center=FMath::RadiansToDegrees(FMath::Atan2(-Head.Y,2370.-Head.X));
+ if(((lunar33||Head.Z<30000.)&&fromCenter>radius33)||earlyTurn){
+    double center=FMath::RadiansToDegrees(FMath::Atan2(cy33-Head.Y,cx33-Head.X));
     double off=FMath::UnwindDegrees(center-Yaw);
     if(FMath::Abs(off)>55.)rate=FMath::Sign(off)*maxRate;
     // Keep the return course after the pulse dies away. Steering or
@@ -856,7 +862,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
  if(!keyTurn&&!TurningBack&&(LookYaw-Yaw)*TurnRate>0.&&FMath::Abs(TurnRate*dt)>=FMath::Abs(LookYaw-Yaw)){
     Yaw=LookYaw;TurnRate=0;
  }else Yaw+=TurnRate*dt;
- if(TurningBack||Steering||(Head.Z<30000.&&fromCenter>Cape::Limit))LookYaw=Yaw;
+ if(TurningBack||Steering||((lunar33||Head.Z<30000.)&&fromCenter>radius33))LookYaw=Yaw;
  if(FMath::Abs(TurnRate)>13.&&!TurningBack)LastDir=FMath::Sign(TurnRate);
  double bank=Fit(FMath::RadiansToDegrees(FMath::Atan2(Speed*FMath::DegreesToRadians(TurnRate),25.)), -48.,48.);
  Lean=E(Lean,bank*(walk?.063:wet?.29:.81)+Curl*LastDir*(wet?2.:5.),5.95,dt);
@@ -930,15 +936,15 @@ void FCloudDragon::Advance(const FControls& c,double dt){
     // Terrain protection acts on pitch before we resolve the velocity.
     const bool seekingSea=downIntent&&ClimbOut<=0.&&!TurningBack&&Head.Z-datum<8.+Speed*.98;
     double limit=-70.;
-    for(const FVector& spire:Cape::Pillars){
+    if(!lunar33)for(const FVector& spire:Cape::Pillars){
        FVector to=spire-Head;
        double lead=to|f;
        if(lead< -3.5||lead>FMath::Max(72.,Speed*1.61)||FMath::Abs(to|r)>8.)continue;
        limit=FMath::Max(limit,FMath::RadiansToDegrees(FMath::Atan2(to.Z+31.,FMath::Max(1.,lead-6.))));
     }
-    const double run=.68+Speed*.066;
+    const double run=.68+Speed*(lunar33?.082:.066);
     const double boostLook=Ramp((Speed-105.)/205.);
-    const int steps=Head.Z>4200.?0:13+FMath::RoundToInt((30.+23.*Ramp((Speed-350.)/330.))*boostLook);
+    const int steps=Head.Z>(lunar33?6330.:4200.)?0:13+FMath::RoundToInt((30.+23.*Ramp((Speed-350.)/330.))*boostLook);
     // Scan at roughly one canopy cell per sample and allow for the
     // time it takes for the neck to pitch up at several hundred m/s.
     for(int i=1;i<=steps;i++){
@@ -952,14 +958,16 @@ void FCloudDragon::Advance(const FControls& c,double dt){
           if(top-sheet<=5.31&&FMath::Abs(sheet-datum)<.48*(ahead-Head).Size2D()+.5&&
              Cape::Height(ahead.X,ahead.Y)-sheet<-8.)continue;
        }
-       double need=FMath::RadiansToDegrees(FMath::Atan2(top-Head.Z,FMath::Max(2.,d-.109*Speed*boostLook)));
+       if(lunar33)top+=boostLook*(3.7+FMath::Min(17.,Speed*.011))*Ramp(d/(.31*Speed+6.));
+       const double lead33=lunar33?FMath::Min(d*.31,.153*Speed*boostLook):.109*Speed*boostLook;
+       double need=FMath::RadiansToDegrees(FMath::Atan2(top-Head.Z,FMath::Max(2.,d-lead33)));
        if(ClimbOut>0&&Head.Z-datum<3.&&top-datum<6.)need=FMath::Min(need,42.);
        limit=FMath::Max(limit,need);
     }
     double flourish=TurningBack?11.*FMath::Sin(phaseTurn*PI*2.):0.;
     double pitch=Fit(FMath::Max(limit,LookPitch+34.*Ramp(ClimbOut)*(1.-Act.Thrust)+Act.PitchDrive+flourish+ExitBlend*9.),-65.,73.);
     const double altitude=Head.Z;
-    const double upper=Ramp((altitude-1200.)/6500.);
+    const double upper=lunar33?Ramp((altitude-3600.)/3900.):Ramp((altitude-1200.)/6500.);
     // Keyboard climbs ease into a radial line. Mouse angles are continuous
     // through level flight, with no steep-pitch thrust switch.
     if(!Storm.Busy()&&!TurningBack){
@@ -978,7 +986,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
     // W+E bends the climb towards the local horizon. E alone can
     // continue past the insertion height and reach the outer view.
     const double transfer=Ramp((altitude-56000.)/96000.)*(1.-Ramp((altitude-205000.)/120000.));
-    const bool insert=c.Pitch>.2&&c.Throttle>.2&&!c.Slow&&!Storm.Busy();
+    const bool insert=!lunar33&&c.Pitch>.2&&c.Throttle>.2&&!c.Slow&&!Storm.Busy();
     GravityTurn=E(GravityTurn,insert?transfer:0.,1.45,dt);
     if(!guiding&&pitch>0.&&!Storm.Busy()&&PitchKey){
        const double peel=Ramp((altitude-40000.)/65000.)*(1.-Ramp((altitude-136000.)/114000.))*GravityTurn;
@@ -1073,7 +1081,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
     }
  }
  // Physical columns are narrower than the canopy sampling grid.
- for(const FVector& spire:Cape::Pillars){
+ if(!lunar33)for(const FVector& spire:Cape::Pillars){
     if(Head.Z>spire.Z+28.||FMath::Abs(Head.X-spire.X)>10.)continue;
     FVector dr(Head.X-spire.X,Head.Y-spire.Y,0.);
     double reach=Head.Z-spire.Z<6.?7.1:4.22;

@@ -1,0 +1,70 @@
+// Colour / glass / micro-occlusion in vertex RGB, rock identifier and
+// secondary-ejecta concentration in the spare coordinate. Cross-scale grains.
+float3 P=Pt.xyz*.01;
+float3 N=normalize(Normal33);
+float rock=.0;
+float glass=saturate(Co.g*1.12);
+float sediment=Co.r;
+float rubble=Flags.y;
+float distanceM=length(P-Eye.xyz*.01);
+// Meter-scale relief is entirely filtered texture data. Blend the two
+// projected fields by low-frequency noise instead of repeating a grid.
+float3 w=pow(abs(N),4.);
+w/=max(.001,dot(w,float3(1.,1.,1.)));
+float2 planar=P.xy+P.z*float2(.132,.258);
+float3 aa=Texture2DSample(Dust,DustSampler,planar*.061).rgb-.5;
+float3 bb=Texture2DSample(Dust,DustSampler,(P.yz+P.x*float2(.18,.097))*.076).rgb-.5;
+float3 cc=Texture2DSample(Dust,DustSampler,(P.zx-P.y*float2(.11,.245))*.073).rgb-.5;
+float3 coarse=Texture2DSample(Dust,DustSampler,float2(P.x*.831+P.y*.556,P.y*.831-P.x*.556)+P.z*.332).rgb-.5;
+float3 nearG=aa*w.z+bb*w.x+cc*w.y;
+float3 grain=nearG+coarse*.67;
+float2 along=float2(P.x*.845+P.y*.536,P.y*.845-P.x*.536)+P.z*float2(.464,.172);
+float3 stones=Texture2DSample(Dust,DustSampler,along*.012).rgb-.5;
+float3 plain=Texture2DSample(Dust,DustSampler,(P.xy+P.z*.35)*.0027).rgb-.5;
+float3 hills=Texture2DSample(Dust,DustSampler,(P.yx-P.z*.26)*.00059).rgb-.5;
+float2 s1=normalize(float2(.413,.847));
+float2 s2=float2(s1.y,-s1.x);
+float2 land=P.xy+float2(.23,-.07)*P.z;
+float2 stamp1=land*.0009062;
+float2 stamp2=float2(dot(land,s1),dot(land,s2))*.0006157;
+float3 impact=Texture2DSample(Bowl,BowlSampler,stamp1).rgb-.5;
+float3 second=Texture2DSample(Bowl,BowlSampler,stamp2).rgb-.5;
+float3 floorbed=Texture2DSample(Bowl,BowlSampler,land*.00551).rgb-.5;
+float3 highland=Texture2DSample(Bowl,BowlSampler,stamp1*.136).rgb-.5;
+float pattern=smoothstep(-.18,.21,plain.z+.68*hills.z+highland.b*.45);
+float2 detailed=lerp(impact.xy,s1*second.x+s2*second.y,pattern);
+float apron=lerp(impact.b,second.b,pattern);
+float2 fines=(detailed*1.15+highland.xy*.91+floorbed.xy*.706);
+float3 grad=w.z*float3(aa.x,aa.y,.0)+w.x*float3(.0,bb.x,bb.y)+w.y*float3(cc.y,.0,cc.x);
+grad+=float3(coarse.xy,.0)*.25+float3(stones.xy,.0)*.35+float3(plain.xy,.0)*.19;
+grad+=float3(fines*.93,0.)*(1.-.82*rock);
+float3 micro=grad-dot(grad,N)*N;
+float3 Norm=normalize(N-micro*(.722+.27*rock+.12*rubble)*(1.-.78*glass));
+float value=.59+(sediment-.42)*.76+.099*rubble+.47*grain.z+.42*stones.z+.42*plain.z+.27*hills.z;
+value+=.58*apron+.47*floorbed.b+.407*highland.b;
+float edge=1.-saturate(N.z);
+float terrain=lerp(.165,.127,edge);
+float3 basalt=lerp(float3(.83,.88,.975),float3(1.055,.981,.912),saturate(.43+sediment*.47+plain.z+.29*hills.z));
+float3 regolith=basalt*clamp(value,.15,1.22)*terrain;
+regolith=lerp(regolith,regolith*(.66+.29*abs(dot(N,normalize(float3(.31,-.63,.76))))),rock);
+float occlusion=lerp(.45,1.,Co.b);
+float3 colour=lerp(regolith,float3(.011,.016,.024)*(.95+.51*grain.z+.44*plain.z),glass*.91);
+float Rough=lerp(.927-rock*.156-.068*grain.z,.39+.14*stones.z,glass);
+
+float earthshine=.38+.62*saturate(dot(N,normalize(float3(.924,.145,.37))));
+float rim=pow(1.-saturate(dot(N,normalize(Eye.xyz-Pt.xyz))),4.);
+float3 Fill=colour*float3(228.,328.,512.)*(.68+earthshine)*occlusion;
+Fill+=float3(14.,36.,56.)*glass*rim;
+// PC sun at 27 degrees, azimuth -115. Exported ridge occlusion follows the
+// full-resolution survey, so lateral movement never repaints the shadows.
+float3 key=normalize(KeyLight);
+float3 view=normalize(Eye.xyz-Pt.xyz);
+float NoL=saturate(dot(Norm,key));
+float spec=pow(saturate(dot(reflect(-key,Norm),view)),lerp(56.,8.,Rough));
+float backscatter=.89+.19*pow(saturate(dot(key,view)),6.);
+float3 irradiance=float3(1.,.966,.927)*56200.*saturate(Visibility)*NoL;
+float3 cool=float3(.56,.747,1.)*4450.*saturate(dot(Norm,normalize(float3(.444,.332,.83))));
+float3 flux=(irradiance*backscatter+cool)*max(.001,colour*occlusion)*.31831+Fill;
+flux+=saturate(Visibility)*spec*(44.+980.*glass);
+float3 rad=max(0.,flux)*.000183;
+return saturate((rad*(2.51*rad+.03))/(rad*(2.43*rad+.59)+.14));

@@ -170,8 +170,10 @@ void ALongqiXR::StartPortable(){
  Scenery=MakeShared<FJadeScenery>();
  auto& land=*Scenery;
  JadeField::Discard();
- JadeField::Current=Atlas?JadeField::EMap::Island:Journey?JadeField::EMap::Voyage:JadeField::EMap::River;
- if(Atlas&&!JadeField::Survey.Load()){
+ const bool lunar33=Atlas&&SpawnPoint>=19&&SpawnPoint<=27;
+ JadeField::LunarApproach33=lunar33&&SpawnPoint==26;
+ JadeField::Current=lunar33?JadeField::EMap::Luna33:Atlas?JadeField::EMap::Island:Journey?JadeField::EMap::Voyage:JadeField::EMap::River;
+ if(Atlas&&!lunar33&&!JadeField::Survey.Load()){
     UE_LOG(LogTemp,Error,TEXT("XR_ATLAS_MISSING: island query file missing or corrupt"));
     AnyFailed=true;
     // A damaged install must never silently replace the island with test hills.
@@ -180,6 +182,7 @@ void ALongqiXR::StartPortable(){
  }
  land.PassageRoute=Journey&&!Atlas;land.Atlas=Atlas;land.Compact=CompactPreset;
  land.Initialize(this,RootComponent,Ink,SavedSurfaces);
+ if(lunar33&&!land.Moon33){SpawnPoint=1;AnyFailed=true;}
  auto& d=*Spirit;
 
  if(!FitPortableRig(CompactPreset)&&(!CompactPreset||!FitPortableRig(false))){
@@ -231,6 +234,19 @@ void ALongqiXR::StepPortable(double dt){
          // PC chamber axis is rotated 13 degrees. Look through the
          // carved disk, with space to accelerate before the opening.
          case 18:start={-24219.19,13118.55,-219.4};yaw=-77.;break;
+         case 19:case 20:case 21:case 22:case 23:case 24:case 25:case 26:case 27:{
+            // The companion lunar map stores stops as metres above local terrain.
+            struct FStop33 { double East,North,Clearance,Bearing; };
+            static constexpr FStop33 sites[]={
+               {-1362.,-61.,41.,19.5}, {-51000.,-7871.,76.,9.16}, {5730.,1112.,76.,18.},
+               {15700.,22350.,962.,-30.}, {11840.,-22520.,834.,-23.}, {-39540.,15042.,201.,18.},
+               {-52630.,-8066.,2170.,13.}, {-1362.,-61.,7530000.,19.5}, {-636.,-1368.,1640.,64.}
+            };
+            const FStop33& site=sites[where-19];
+            start=FVector(JadeField::LunarX+site.East,JadeField::LunarY+site.North,0.);
+            start.Z=JadeField::Bed(start.X,start.Y)+site.Clearance;
+            yaw=site.Bearing;break;
+         }
        }
        if(start.Z==0.)start.Z=FMath::Max(JadeField::Water(start.X,start.Y),double(JadeField::Bed(start.X,start.Y)))+13.;
        UE_LOG(LogTemp,Display,TEXT("XR_DEPART stop=%d location=%s surface=%.2f water=%.2f"),
@@ -292,7 +308,11 @@ void ALongqiXR::StepPortable(double dt){
     if(!land.Born)d.HidePortableSkin=false;
     d.Ride.Guided22=Guided&&Journey;
     d.Ride.Stable27=Basic26;
-    if(Atlas&&SpawnPoint>=12&&SpawnPoint<=18)d.Speed=d.Desired=0.;
+    if(Atlas&&SpawnPoint>=12&&SpawnPoint<=27)d.Speed=d.Desired=0.;
+    if(land.Moon33){
+       Segment=TEXT("Moon");
+       d.Prime();
+    }
     if(Atlas&&SpawnPoint==18){
        land.WaterTint=1.;land.WasUnder=true;
        land.UpdateCourt32(d,start,true);
@@ -305,7 +325,8 @@ void ALongqiXR::StepPortable(double dt){
     d.SeatMotion(0.,Leisure||LowMotion22);
     d.Pose(!land.Born);
     d.HidePortableSkin=hide;
-    land.Stream(d.Head,d.Yaw,true);land.Born=true;
+    if(!land.Moon33)land.Stream(d.Head,d.Yaw,true);
+    land.Born=true;
     return;
  }
  auto* pc=Cast<APlayerController>(GetController());
@@ -353,6 +374,14 @@ void ALongqiXR::StepPortable(double dt){
 #endif
  d.Ride.Guided22=Guided&&Journey;
 #if WITH_EDITOR
+ if(Checking&&Simulate&&land.Moon33&&FParse::Param(FCommandLine::Get(),TEXT("XRMoonRide33"))){
+    command={};command.Grip27=CheckFrame>28;command.GripPace31=2;command.GripStart31=CheckFrame==29;
+    command.Throttle=CheckFrame>142?.84:0.;
+    if(CheckFrame>266&&CheckFrame<331)command.Steer=-.2;
+    if(CheckFrame>358&&CheckFrame<413)command.Steer=.21;
+    if(CheckFrame>460&&CheckFrame<555)command.Pitch=.37;
+    if(WantCapture&&(CheckFrame==301||CheckFrame==459||CheckFrame==573))Snap(CheckFrame);
+ }
  if(Checking&&Simulate&&SpawnPoint==18&&FParse::Param(FCommandLine::Get(),TEXT("XRCourtRide32"))){
     command={};
     command.Grip27=CheckFrame>28;command.GripPace31=1;command.GripStart31=CheckFrame==29;
@@ -382,7 +411,7 @@ void ALongqiXR::StepPortable(double dt){
     command.Pitch=PitchGuide27;
  }
  d.Integrate(command,dt);
- d.TravelOrbit(command,dt,previous);
+ if(!land.Moon33)d.TravelOrbit(command,dt,previous);
  d.SeatMotion(dt,Leisure||LowMotion22);
  d.Pose();
  if(d.Arc.Flying){d.PrepareWave();if(d.Arc.Coasting)d.RejoinWhip();}
@@ -501,6 +530,26 @@ void ALongqiXR::DrawPortable(double dt){
  land.LocalOffset=JadeField::DrawOrigin(d.Head);
  const FVector eye=Lens->GetComponentLocation()*.01+land.LocalOffset;
  const double x=d.Head.X,z=d.Head.Z;
+ if(land.Moon33){
+    Under=false;
+    land.DrawMoon33(eye,d.Head,PilotTime);
+#if WITH_EDITOR
+    if(Checking&&Simulate){
+       double tilt=0.,side=0.;
+       if(FParse::Value(FCommandLine::Get(),TEXT("XRLook21="),tilt)){
+          FParse::Value(FCommandLine::Get(),TEXT("XRSide21="),side);
+          Lens->SetWorldRotation(FRotator(tilt,d.Yaw+side,0.));
+       }
+       if(CheckFrame%72==0){
+          const double radar=d.Head.Z-JadeField::Bed(x,d.Head.Y);
+          const double floor=eye.Z-JadeField::Bed(eye.X,eye.Y);
+          if(d.Head.ContainsNaN()||eye.ContainsNaN()||floor<.1||radar<1.||d.Sub>.01)AnyFailed=true;
+          UE_LOG(LogTemp,Display,TEXT("XR_MOON_RIDE33 f=%d ground=%.2f eyes=%.2f speed=%.1f range=%.1f"),CheckFrame,radar,floor,d.Speed,(d.Head-CheckStart).Size());
+       }
+    }
+#endif
+    return;
+ }
  const double stage=Cape::LQ::Datum(eye);
  const double crest=stage>0.?stage:JadeField::Tide(eye.X,eye.Y,GetWorld()->GetTimeSeconds());
  const bool wet=eye.Z<crest+(Under?.27:-.20)&&Cape::LQ::LocalBed(eye)<crest-.09;

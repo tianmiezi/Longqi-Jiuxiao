@@ -26,7 +26,7 @@ void ALongqiXR::MenuMode27(int page){
 void ALongqiXR::ReturnPage27(){
  switch(Page){
     case 10:MenuMode27(5);break;
-    case 5:MenuMode27(1);break;
+    case 12:case 5:MenuMode27(1);break;
     case 8:MenuMode27(4);break;
     case 3:case 4:case 6:case 7:case 9:case 11:MenuMode27(2);break;
     default:MenuMode27(0);break;
@@ -42,7 +42,7 @@ void ALongqiXR::ProjectMenu27(){
     title=Row::Place27;tip=Row::Pick27;
     if(CanJourney||CanAtlas)add(Row::Journey);
     if(CanAtlas){
-       add(Row::Lake);add(Row::Estuary27);add(Row::Peak);add(Row::Ice);add(Row::Valley);add(Row::Court32);
+       add(Row::Lake);add(Row::Estuary27);add(Row::Peak);add(Row::Ice);add(Row::Valley);add(Row::Court32);add(Row::Moon33);
        add(Row::Next27);
     }else if(CanRiver)add(Row::River);
     add(Row::Return);break;
@@ -62,6 +62,10 @@ void ALongqiXR::ProjectMenu27(){
     add(Row::Keys);add(Row::Aim);
     if(!Empty)add(Row::Again);
     add(Row::Quit);add(Row::Return);break;
+ case 12:
+    title=Row::Moon33;tip=Row::Pick27;
+    for(int k=Row::MoonHome33;k<=Row::MoonClaw33;++k)add(k);
+    add(Row::Return);break;
  case 11:
     title=Row::PaceTitle31;tip=Row::PaceNote31;
     for(int k=0;k<3;++k)add(Row::PaceSlow31+k);
@@ -89,8 +93,10 @@ void ALongqiXR::ProjectMenu27(){
     title=Row::Detail27;
     if(Scenery){
        add(Scenery->SkipDragon?Row::DrOff:Row::DrOn);
-       add(Scenery->SkipFoliage?Row::FoliageOff:Row::FoliageOn);
-       add(Scenery->SkipSurface?Row::WaterOff:Row::WaterOn);
+       if(!Scenery->Moon33){
+          add(Scenery->SkipFoliage?Row::FoliageOff:Row::FoliageOn);
+          add(Scenery->SkipSurface?Row::WaterOff:Row::WaterOn);
+       }
        add(CompactPreset?Row::CompactOn:Row::CompactOff);
     }
     add(Row::Return);break;
@@ -113,6 +119,12 @@ void ALongqiXR::ProjectMenu27(){
  PanelHeight27=header+guide+RowHeight27*Choices.Num()+(topLevel?2.26:1.25)*foot;
  double at=0.;
  auto row=[&](int glyph,FColor paint,double height,int span=1){
+    // Compact extended atlas uses retired single-height labels, not extra textures.
+    if(glyph>=Row::MoonHome33&&glyph<=Row::MoonClaw33){
+       static constexpr int cells[]={0,1,7,11,39,40,41,48,49};
+       static_assert(UE_ARRAY_COUNT(cells)==Row::MoonClaw33-Row::MoonHome33+1);
+       glyph=cells[glyph-Row::MoonHome33];
+    }
     const double x=(glyph/64+.003)*.5,y=(glyph%64+.04)/64.;
     const double u=x+.497,v=(glyph%64+span-.04)/64.;
     const double z=.5*PanelHeight27-at,w=PanelWidth27*.5;

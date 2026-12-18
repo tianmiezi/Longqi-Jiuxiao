@@ -53,6 +53,23 @@ void FCloudDragon::FlyPath(const FControls& c,double pitch,double limit,double d
         1.+through23*reach23*FMath::Lerp(Ride.Guided22?-.33:-.20,Ride.Guided22?.043:.025,free23):1.;
     const double airspeed=FMath::Lerp(Speed,AirSpeed(h,Speed),upperLift)*climbScale;
     FVector wish=nose*airspeed;
+    if(JadeField::Lunar()){
+        // Keep the local east/west circuit at race speed. Accelerate
+        // radial travel continuously as the lunar disc recedes. Integrate
+        // in log height for matching ascent and return at any frame rate.
+        constexpr double upper=8800000., onset=5600., scale=2720.;
+        FVector v=JadeField::ApproachFrame33(h).UnrotateVector(nose)*Speed;
+        const double drive=FMath::Clamp(v.Z,-780.,780.);
+        const double dist=FMath::Max(0.,h-onset);
+        const double gain=FMath::Min(1.+dist/scale,617.);
+        const double up=drive>0.?Ease01((upper-h)/590000.):1.;
+        const double climb=drive*up*dt;
+        double dz=climb*gain;
+        if(dist>0.&&gain<616.)dz=(dist+scale)*(FMath::Exp(climb/scale)-1.);
+        Head.X+=v.X*dt;Head.Y+=v.Y*dt;
+        Head.Z=FMath::Min(upper,h+dz);
+        return;
+    }
     const double room=FMath::Max(0.,Cape::FlightCeiling-h);
     if(wish.Z>0.)wish.Z*=FMath::Sqrt(Ease01(room/600000.));
     auto& path=SpacePath;
