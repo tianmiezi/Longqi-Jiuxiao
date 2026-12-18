@@ -1,6 +1,6 @@
 # 与龙游
 
-《与龙游》以中国龙为第一人称的观察与行动主体，呈现漫游天地之乐。玩家通过双手握角控制飞行，视线与航向相互独立。游戏支持单人离线游玩、自由飞行和自动导览。
+《与龙游》以东方龙的第一人称视角呈现漫游天地之乐。玩家通过双手握角控制飞行，视线与航向相互独立。游戏支持单人离线游玩、自由飞行和自动导览。
 
 [开发纪实与模型对照](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/development.md) · [自研工具](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Tools.zip) · [游戏原图](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Images.zip)
 
@@ -16,7 +16,7 @@
 ## 项目特色
 
 - **龙的视角。** 视点位于龙首两角之间。躯干沿航迹逐段跟随，飞行、转向及出入水时保留各部位的运动时差。
-- **地貌与生态。** 丘陵、冰川、湿地、花田、洞穴与水下龙宫构成不同的探索环境。地表可连续飞至云端和近地太空，月面设独立飞行区域。水系、植被与动物活动为玩家自主选线提供线索。
+- **地貌与生态。** 场景包括丘陵、冰川、湿地、花田、洞穴、水下龙宫、云端、近地太空和月面。水系、植被与动物活动为玩家自主选线提供线索。
 - **配乐与音效。** 《远岫》《逐潮》《云门》随飞行区域过渡。风声、水流、林间掠过声和鲸声随速度、距离及所处介质改变。
 - **握角控制。** 支持手部追踪、单手柄和双手柄。另为两支 Neo3 手柄设计了固定握距的 3D 打印连接架。
 
@@ -40,8 +40,6 @@ Android ARM64 · Vulkan · Unreal Engine 5.7.4 · PICO OpenXR 6.0.0。两个版�
 <img src="Guide/media/forest.png" width="49%" alt="林地"> <img src="Guide/media/reef.png" width="49%" alt="珊瑚礁">
 
 <img src="Guide/media/gate.png" width="49%" alt="玉璧"> <img src="Guide/media/orbit.png" width="49%" alt="高空">
-
-<img src="Guide/media/earth.png" width="49%" alt="远望地球"> <img src="Guide/media/moon.png" width="49%" alt="月球">
 
 ## 双手柄握架
 
