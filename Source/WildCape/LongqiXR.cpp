@@ -183,12 +183,19 @@ void ALongqiXR::BeginPlay(){
 #endif
  if(Full)Basic26=false;
  if(Basic26){
-    if(!Checking)GConfig->GetInt(TEXT("Longqi.Riding"),TEXT("ControlMode"),InputMode27,GGameUserSettingsIni);
+    if(!Checking){
+       GConfig->GetInt(TEXT("Longqi.Riding"),TEXT("ControlMode"),InputMode27,GGameUserSettingsIni);
+       GConfig->GetInt(TEXT("Longqi.Riding"),TEXT("GesturePace"),GesturePace31,GGameUserSettingsIni);
+    }
     if(auto* game=GetWorld()->GetAuthGameMode()){
        const FString mode=UGameplayStatics::ParseOption(game->OptionsString,TEXT("Controls27"));
        if(!mode.IsEmpty())InputMode27=FCString::Atoi(*mode);
+       const FString pace=UGameplayStatics::ParseOption(game->OptionsString,TEXT("Pace31"));
+       if(!pace.IsEmpty())GesturePace31=FCString::Atoi(*pace);
     }
     InputMode27=FMath::Clamp(InputMode27,0,2);
+    GesturePace31=FMath::Clamp(GesturePace31,0,2);
+    UE_LOG(LogTemp,Display,TEXT("XR_PACE31 initial=%d"),GesturePace31);
     UE_LOG(LogTemp,Display,TEXT("XR_SOURCE27 initial=%d"),InputMode27);
  }
  RuntimeTest=Checking&&FParse::Param(args,TEXT("XRLab"));
@@ -670,6 +677,8 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
  if(Spirit){
     if(Basic26&&!Guided&&PairOwns26&&!PadsOnly27()&&Clasp26.Stage==Reins::EClasp26::Held&&Clasp26.Loose<=0.){
        c.Grip27=true;c.Weave27=Clasp26.Weave.Energy;
+       c.GripPace31=Leisure?0:uint8(GesturePace31);
+       c.GripStart31=Clasp26.Grabbed;
     }
     Spirit->Rider=c;
     if(Basic26){

@@ -39,8 +39,9 @@ if choose('sky'):
  make('M_Vault')
  main_rgb('Day',dict(Optics=tex('Vault25'),Mantle=tex('Mantle'),FrameKm=vec('FrameKm'),HomeX=vec('HomeX'),HomeY=vec('HomeY'),HomeZ=vec('HomeZ'),P=pos(),Eye=eye(),Zone=vec('Atmosphere'),Region=vec('Region'),Light=vec('Exposure'),PoleDir=var('Pole',(.284,-.472,.834)),Solar=var('Sun',(.34,.706,.628)),MoonDir=var('Moon',(.496,-.71,.482)),Lunar=tex('Lunar27'),LunaEast=vec('LunaEast'),LunaUp=vec('LunaUp'),T=clock(),Night=tex('Infinity'),Chord=tex('Transmission22'),Incident=tex('Incident22'),Cloud=tex('Daylight'),Weather=tex('Weather')))
  done()
+if choose('sky') or choose('cloud31'):
  make('M_CloudSail',u.BlendMode.BLEND_TRANSLUCENT)
- dual('Clouds',dict(Budget=vec('Budget22'),FrameKm=vec('FrameKm'),Tuft=tex('Daylight'),Erosion=tex('Froth25'),Column=tex('Vapour25'),Edge=tex('WeatherEdge25'),P=pos(),Eye=eye(),T=clock(),Sun=vec('Sun'),Deck=vec('Deck'),Bridge=vec('Bridge'),Zone=vec('Atmosphere')))
+ dual('Clouds',dict(SceneCm=node('SceneDepth',-1570,506),ShellCm=node('PixelDepth',-1570,594),Budget=vec('Budget22'),FrameKm=vec('FrameKm'),Tuft=tex('Daylight'),Erosion=tex('Froth25'),Column=tex('Vapour25'),Edge=tex('WeatherEdge25'),P=pos(),Eye=eye(),T=clock(),Sun=vec('Sun'),Deck=vec('Deck'),Bridge=vec('Bridge'),Zone=vec('Atmosphere')))
  done()
 if choose('dragon'):
  make('M_Pearl')

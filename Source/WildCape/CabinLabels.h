@@ -111,5 +111,8 @@ enum ERow : uint8 {
  WildSites27=106, Stag27=107,
  Whale27=120, Pod27=121, FaunaTip27=122, Sight27=123,
  Turtle28=125, Manta28=126, Egret28=127,
+ // The live title/landing buttons use tall cells 108..119. Reuse the
+ // retired single-height variants for the pace menu in the same atlas.
+ PaceTitle31=98, PaceSlow31=99, PaceMedium31=100, PaceFast31=101, PaceNote31=102,
 };
 }

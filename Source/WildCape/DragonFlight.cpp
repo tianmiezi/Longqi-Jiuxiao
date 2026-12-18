@@ -505,6 +505,17 @@ void FCloudDragon::Integrate(const FControls& c,double dt){
     if((Mode==ETravel::Swim||Mode==ETravel::Dive)&&c.Pitch>.43&&Head.Z>Cape::LQ::Datum(Head)-3.7)Travel(ETravel::Air);
     if(Mode==ETravel::Walk&&c.Pitch>.33)Travel(ETravel::Air);
  }
+ // Seed a new two-horn lock once before the physics substeps. Brief
+ // tracking interruptions never set GripStart31. Keep existing momentum.
+ if(Portable&&InHeadset&&c.Grip27&&c.GripStart31&&c.GripPace31>0&&
+    !c.Slow&&c.Throttle>=-.045&&!Glide&&!Storm.Busy()&&!Arc.Flying&&
+    (Mode==ETravel::Air||Mode==ETravel::Swim||Mode==ETravel::Dive)){
+    const bool fast=c.GripPace31>=2;
+    const double limit31=ComfortLimit>0.?ComfortLimit:CruiseLimit;
+    const double start31=(fast?9.:4.5)*(Mode==ETravel::Dive?.52:1.);
+    Speed=FMath::Max(Speed,FMath::Min(start31,limit31));
+    Desired=FMath::Max(Desired,FMath::Min(fast?31.:17.,limit31));
+ }
  ReadGaps(dt);
  // Keep integration and path samples stable during long frames and boosts.
  // Trace() fills the 22 cm samples inside each step. At dash speed
@@ -643,11 +654,14 @@ void FCloudDragon::Advance(const FControls& c,double dt){
  Desired=Fit(Desired+c.Throttle*dt*accel,0.,walk?5.6:cruise);
  // Neutral hands recover from rest via the integrated airspeed setpoint.
  // A deliberate pull or the player's comfort limit always takes priority.
+ const int gripPace=Portable&&InHeadset&&c.Grip27&&!c.Slow?FMath::Min(2,int(c.GripPace31)):0;
  if(Portable&&InHeadset&&c.Grip27&&!c.Slow&&!Glide&&!landing&&c.Throttle>=-.045){
-    double pace=walk?4.5:wet?FMath::Lerp(40.,56.,skim):43.;
+    const double diveTarget=40.+gripPace*12.;
+    const double surfaceTarget=56.+gripPace*13.;
+    double pace=walk?4.5:wet?FMath::Lerp(diveTarget,surfaceTarget,skim):43.+gripPace*17.;
     if(ComfortLimit>0.)pace=FMath::Min(pace,ComfortLimit);
     if(Desired<pace){
-       const double gain=(1.-Ramp((-.005-c.Throttle)/.04))*(walk?1.:.64);
+       const double gain=(1.-Ramp((-.005-c.Throttle)/.04))*(walk?1.:.64+.23*gripPace);
        Desired=E(Desired,pace,gain,dt);
     }
  }
@@ -748,7 +762,7 @@ void FCloudDragon::Advance(const FControls& c,double dt){
  }else {
     if(Ride.Enabled&&!walk&&!Storm.Busy()&&Head.Z<5000.){
        if(wet){
-          request=FMath::Min(request,FMath::Lerp(31.+16.*Surge,96.+47.*Surge,skim));
+          request=FMath::Min(request,FMath::Lerp(31.+5.5*gripPace+16.*Surge,96.+47.*Surge,skim));
        }else{
           const double agl=Head.Z-FMath::Max(datum,Ground(Head.X,Head.Y,false));
           const double openAir=Ramp((agl-4.)/151.);

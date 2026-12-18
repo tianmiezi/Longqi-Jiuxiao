@@ -179,7 +179,7 @@ void ALongqiXR::ChangeRoute(){
  BufferTest(false);
  SetHold(false);
  UE_LOG(LogTemp,Display,TEXT("XR_TRAVEL destination=%s stop=%d"),*TargetMap,TargetStop);
- const FString opts=FString::Printf(TEXT("Landing=%d?Cabin=1?Compact=%d?Calm22=%d?Controls27=%d"),TargetStop,CompactPreset,LowMotion22,InputMode27);
+ const FString opts=FString::Printf(TEXT("Landing=%d?Cabin=1?Compact=%d?Calm22=%d?Controls27=%d?Pace31=%d"),TargetStop,CompactPreset,LowMotion22,InputMode27,GesturePace31);
  UGameplayStatics::OpenLevel(this,FName(*TargetMap),true,opts);
 }
 void ALongqiXR::Decide(int id){
@@ -201,6 +201,10 @@ void ALongqiXR::Decide(int id){
     case Row::Auto27:case Row::Bare27:case Row::Pad27:
        FlightSource27(id-Row::Auto27);MenuMode27(2);return;
     case Row::SelectedAuto27:case Row::SelectedBare27:case Row::SelectedPad27:MenuMode27(2);return;
+    case Row::PaceSlow31:case Row::PaceMedium31:case Row::PaceFast31:
+       if(Page==11){SetGesturePace31(id-Row::PaceSlow31);MenuMode27(2);}
+       else MenuMode27(11);
+       return;
     case Row::Flight27:MenuMode27(7);return;
     case Row::Display27:MenuMode27(4);return;
     case Row::Detail27:MenuMode27(8);return;

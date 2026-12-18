@@ -23,11 +23,24 @@ float3 sun=normalize(Sun);
 // ray, never composited as transparent planes at a fixed elevation.
 float height=FrameKm.x;
 float blend=smoothstep(.96,1.78,height)*(1.-smoothstep(17.6,26.2,height));
+// The proxy sphere is a ray generator, never the actual cloud front.
+// Stop at the opaque surface in this eye. Scene depth is view-axis cm,
+// r is radial metres at the shell. Their ratio also handles oblique rays.
+float opaqueCm31=SceneCm;
+#if MOBILE_MULTI_VIEW && !MOBILE_DEPTHFECTH
+ // In the non-subpass fallback the generic material SceneDepth node
+ // selects array layer zero. Address the current eye explicitly.
+ opaqueCm31=CalcSceneDepth(SvPositionToBufferUV(Parameters.SvPosition),GetViewId(Parameters));
+#endif
+float reach31=(opaqueCm31>0. && opaqueCm31<1.e9)?
+     min(75.,r*(opaqueCm31/max(1.,ShellCm))*.001):75.;
+float end31=max(.0,reach31-.008-.003*reach31);
+[branch]if(end31<.076)return float4(.0,.0,.0,.0);
 float low=1.32,top=15.4;
 float inv=(v.z<.0?-1.:1.)/max(.00001,abs(v.z));
 float enter=max(.0,min((low-height)*inv,(top-height)*inv));
 float leave=max((low-height)*inv,(top-height)*inv);
-float through=min(leave,enter+15.63);
+float through=min(end31,min(leave,enter+15.63));
 float lengthKm=through-enter;
 [branch]if(lengthKm<.0001||blend<.001||enter>49.)return float4(.0,.0,.0,.0);
 float3 rayBase=float3(origin.xy*.001,height);
@@ -43,6 +56,8 @@ float inside=1.-smoothstep(.0,3.74,enter);
 int steps=Budget.x>.68?11:(Budget.x>.21?13:16);
 [branch]if(lengthKm<6.1)steps-=3;
 [branch]if(enter>12.||height>18.2)steps-=2;
+// On short visibility rays there is no distant bank to integrate.
+steps=min(steps,4+int(saturate(lengthKm/7.5)*12.));
 float stepInv=1./float(steps);
 float shape=.49*inside;
 // The density centroid moves inside a ray interval according to a continuous
@@ -89,7 +104,9 @@ float2 flow25=wind*50.4;
       }
       float ambient=saturate(.51*raw.b+.30*raw.a+.19*h+.073*detail+.61*selfLight);
       float sunlight=saturate(.90*raw.g+.10*raw.a+selfLight*.92-.081*detail);
-      float distanceFade=1.-smoothstep(11.2,17.5,t);
+      float distanceFade=(1.-smoothstep(11.2,17.5,t))*smoothstep(.056,.235,t);
+      // Give a shallow buffer of clear air to the nearest rock or tree.
+      distanceFade*=smoothstep(.0,.036,end31-t);
       float optical=1.-exp2(-2.31*max(.0,density-.009)*width*distanceFade);
       float3 env=lerp(float3(.041,.073,.143),float3(.346,.461,.627),ambient);
       float3 bank=env*(1.-.29*sunlight)+key*(.718*sunlight+.136*ambient);
@@ -107,6 +124,9 @@ float2 flow25=wind*50.4;
 // cloud. Interpolate eye height, reproject against the cloud bank.
 float rise23=v.z/max(.032,length(v.xy));
 float rimWeight=(1.-smoothstep(.526,.743,abs(rise23)))*(1.-smoothstep(15.45,18.42,height));
+// The horizon bake represents the path beyond the local volume. Never
+// composite that sky integral over a much closer mountain or lake wall.
+rimWeight*=smoothstep(14.5,24.,end31);
 [branch]if(trans>.031&&rimWeight>.001){
    float2 travel=rayBase.xy+float2(4.47,2.21)+wind*50.4;
    float2 shift23=travel*rsqrt(1.+dot(travel,travel)*.00323);

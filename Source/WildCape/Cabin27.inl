@@ -10,8 +10,17 @@ void ALongqiXR::FlightSource27(int32 value){
  }
  UE_LOG(LogTemp,Display,TEXT("XR_SOURCE27 applied=%d controller_menu=1"),InputMode27);
 }
+void ALongqiXR::SetGesturePace31(int32 value){
+ GesturePace31=FMath::Clamp(value,0,2);
+ if(!Checking){
+    GConfig->SetInt(TEXT("Longqi.Riding"),TEXT("GesturePace"),GesturePace31,GGameUserSettingsIni);
+    GConfig->Flush(false,GGameUserSettingsIni);
+ }
+ UE_LOG(LogTemp,Display,TEXT("XR_PACE31 applied=%d"),GesturePace31);
+}
 void ALongqiXR::MenuMode27(int page){
- Page=page;Cursor=Page==6?InputMode27:0;MenuReady=false;
+ const int from=Page;
+ Page=page;Cursor=Page==6?InputMode27:Page==11?GesturePace31:(Page==2&&from==11?1:0);MenuReady=false;
  ClearLook();DrawCabin();
 }
 void ALongqiXR::ReturnPage27(){
@@ -19,7 +28,7 @@ void ALongqiXR::ReturnPage27(){
     case 10:MenuMode27(5);break;
     case 5:MenuMode27(1);break;
     case 8:MenuMode27(4);break;
-    case 3:case 4:case 6:case 7:case 9:MenuMode27(2);break;
+    case 3:case 4:case 6:case 7:case 9:case 11:MenuMode27(2);break;
     default:MenuMode27(0);break;
  }
 }
@@ -48,10 +57,15 @@ void ALongqiXR::ProjectMenu27(){
     add(Row::Return);break;
  case 2:
     title=Row::OptionTitle;tip=Row::HandNote27;
-    add(Row::CurrentAuto27+InputMode27);add(Row::Flight27);add(Row::Display27);
+    add(Row::CurrentAuto27+InputMode27);add(Row::PaceSlow31+GesturePace31);
+    add(Row::Flight27);add(Row::Display27);
     add(Row::Keys);add(Row::Aim);
     if(!Empty)add(Row::Again);
     add(Row::Quit);add(Row::Return);break;
+ case 11:
+    title=Row::PaceTitle31;tip=Row::PaceNote31;
+    for(int k=0;k<3;++k)add(Row::PaceSlow31+k);
+    add(Row::Return);break;
  case 6:
     title=Row::Source27;tip=Row::HandNote27;
     for(int k=0;k<3;++k)add((k==InputMode27?Row::SelectedAuto27:Row::Auto27)+k);
@@ -121,7 +135,8 @@ void ALongqiXR::ProjectMenu27(){
  for(int i=0;i<Choices.Num();++i){
     int id=Choices[i];
     const int label=!topLevel?id:i==0?(Welcome?108:114):i==1?110:112;
-    row(label,FColor(i==Cursor?255:0,0,Page==6&&i==InputMode27?135:0,255),RowHeight27,topLevel?2:1);
+    const bool active=(Page==6&&i==InputMode27)||(Page==11&&i==GesturePace31);
+    row(label,FColor(i==Cursor?255:0,0,active?135:0,255),RowHeight27,topLevel?2:1);
  }
  if(topLevel){row(Row::Focus27,FColor::Blue,foot);row(Row::Open27,FColor::Blue,foot);}
  else row(tip,FColor::Blue,foot);

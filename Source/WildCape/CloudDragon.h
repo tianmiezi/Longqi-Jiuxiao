@@ -38,6 +38,8 @@ struct FControls {
  double Steer=0,Pitch=0,Throttle=0;
  bool Boost=false,Slow=false,Skim=false,Grip27=false;
  double Weave27=0.;
+ uint8 GripPace31=0;
+ bool GripStart31=false;
 };
 struct FPose {
  FVector F,R,U,P;

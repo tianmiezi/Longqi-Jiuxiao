@@ -74,7 +74,8 @@ private:
  bool Basic26=false,PairOwns26=false,GripDemo26=false;
  int32 LastCapture26=-1;
  double ControllerWindow26=.0,PausePalm26=.0;
- int32 InputMode27=0;
+ int32 InputMode27=0,GesturePace31=0;
+ void SetGesturePace31(int32 value);
  bool PalmLatch27=false,MenuPinch27=false,MenuTap27=false;
  double PalmReset27=.0,PitchGuide27=.0,PitchRate27=.0;
  bool HandsOnly27()const{return Basic26&&InputMode27==1;}
