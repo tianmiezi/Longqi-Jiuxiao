@@ -1,0 +1,17 @@
+// One untinted calligraphy plate, two baselines. Keep both texture
+// coordinates continuous across the midline for stable stereo mip choice.
+float2 pen=(UV-.5)*float2(2.68,8.04)+float2(.500,.515);
+float2 top=pen+float2(.096,.089);
+float2 lower=pen-float2(.096,.089);
+float a=Texture2DSample(Verse,VerseSampler,saturate(top)).r;
+float b=Texture2DSample(Verse,VerseSampler,saturate(lower)).r;
+// The vertical flick of 御 hangs lower than the first strokes of 海.
+// Trace its own margin to keep the complete brush stroke in the top line.
+float tcut=373.0+34.*step(abs(top.x*2172.-1328.),7.);
+float bcut=373.0+34.*step(abs(lower.x*2172.-1328.),7.);
+float insideA=step(max(abs(top.x-.5),abs(top.y-.5)),.499);
+float insideB=step(max(abs(lower.x-.5),abs(lower.y-.5)),.499);
+float inkA=a*insideA*(1.-step(tcut,top.y*724.));
+float inkB=b*insideB*step(bcut,lower.y*724.);
+float white=saturate((max(inkA,inkB)-.009)*1.015);
+return float4((white*Fade.x).xxx,Fade.y);

@@ -22,7 +22,7 @@ foreach($p in 'Android','Android_Default','Android_Adreno6xx','Android_Adreno6xx
 if((Get-FileHash -LiteralPath "$root/Plugins/PICOOpenXR/Source/PICOOpenXRHMD/Private/PICO_HMD.cpp" -Algorithm SHA256).Hash -ne '5A8EDD8D8CCF2E43971A096CFA7CFA5920E6E3AD0D2F4685964C8ACAD3C03980'){throw 'Neo3 compatibility not applied. Run Prepare-Pico.ps1 with the pinned SDK.'}
 if(!(Select-String -LiteralPath "$root/Config/DefaultEngine.ini" -Pattern '^r\.DefaultBackBufferPixelFormat=0$' -Quiet) -or $profileText -notmatch 'Pico Neo 3'){throw 'Missing Neo3 format settings'}
 if(!$Output){$Output=Join-Path $root 'Saved/Release'}
-"Longqi 0.33. UE 5.7.$($ueVersion.PatchVersion). Verified $files distant cells and both XR plugins."
+"Longqi 0.34. UE 5.7.$($ueVersion.PatchVersion). Verified $files distant cells and both XR plugins."
 if($CheckOnly){return}
 $tools=Join-Path $Engine 'Engine/Build/BatchFiles'
 & "$tools/Build.bat" WildCapeEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -NoEngineChanges
