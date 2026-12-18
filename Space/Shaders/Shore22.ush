@@ -1,0 +1,12 @@
+float3 v=(P-Eye)*.01;
+float r=max(.01,length(v));
+float3 a=cross(ddx(v),ddy(v));
+ a*=rsqrt(max(1.e-12,dot(a,a)));
+ float light=abs(dot(a,float3(.34,.706,.628)));
+ float sunlight=saturate(.17+.47*light+.182*Data.y+.131*sin(P.y*.031+P.z*.038));
+float3 leaf=Base*(float3(.306,.424,.526)+float3(1.217,1.066,.824)*sunlight);
+float3 mist=lerp(float3(.169,.253,.337),float3(.378,.563,.713),saturate(v.z/r+.62));
+float3 air=lerp(leaf,mist,1.-exp2(-r*.00094));
+float ca25=smoothstep(-.28,.89,v.z/r);
+float3 lake=lerp(leaf*float3(.63,.917,.872),lerp(lerp(float3(.0017,.161,.214),float3(.069,.487,.578),ca25),lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),ca25),smoothstep(31.,126.,-Eye.z*.01)),1.-exp2(-r*.026));
+return lerp(air,lake,Zone.x);

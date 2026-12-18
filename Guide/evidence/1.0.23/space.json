@@ -1,0 +1,10 @@
+{
+  "package": "com.longqi.jiuxiao.space",
+  "version": "1.0.23",
+  "code": 123,
+  "input_files": 17921,
+  "far_files": 17482,
+  "input_sha256": "a06ff97363057107e5def27459dfe0b8bc630ebe75ecd3062d57909ccbb929bb",
+  "apk_bytes": 1851536149,
+  "apk_sha256": "fa5e0b7d2eba70405684b597d373d54bf9fe2448fdfa65bd2f23cd670de8aa57"
+}

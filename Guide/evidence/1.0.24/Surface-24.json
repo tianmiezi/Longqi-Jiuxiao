@@ -1,0 +1,55 @@
+{
+  "apk_sha256": "a067251a02da7a86d567fecc2b4e24318192286fd96ba9a31662228c4e2e0271",
+  "textures": [
+    {
+      "texture": "T_Schist",
+      "width": 4096,
+      "height": 4096,
+      "android_format": "PF_ASTC_4x4",
+      "bytes": 16777216,
+      "sha256": "6eff03906d2101c975a2c98ab1a3e8af042706fa746d3e9212f2462a5dfb5c6f",
+      "same_android_bytes": true,
+      "reference_ssim8": 0.9698
+    },
+    {
+      "texture": "T_Diorite",
+      "width": 2561,
+      "height": 1921,
+      "android_format": "PF_B8G8R8A8",
+      "bytes": 19678724,
+      "sha256": "40c82ccebe4397532dc2a704ad88c693b22da6942c37a70d8dc94a6aaf1d64bf",
+      "same_android_bytes": true,
+      "reference_ssim8": 1.0
+    },
+    {
+      "texture": "T_FirnThreads",
+      "width": 4096,
+      "height": 4096,
+      "android_format": "PF_ASTC_4x4",
+      "bytes": 16777216,
+      "sha256": "6c144e133f3c791fa55fd5c1c1eb4a0fc71b7cb4a5f761049506c2298882a3f9",
+      "same_android_bytes": true,
+      "reference_ssim8": 0.967
+    },
+    {
+      "texture": "T_Marl",
+      "width": 4096,
+      "height": 4096,
+      "android_format": "PF_ASTC_4x4",
+      "bytes": 16777216,
+      "sha256": "ebeab35e9bfe3672a7642a60790ee842779e3dacb630289f8f2e7889aecd4596",
+      "same_android_bytes": true,
+      "reference_ssim8": 0.9845
+    },
+    {
+      "texture": "T_SinterGrit",
+      "width": 4096,
+      "height": 4096,
+      "android_format": "PF_ASTC_4x4",
+      "bytes": 16777216,
+      "sha256": "1351fac2d9ef3caadf5b42a789c88b04163101773af8b6d0e868634e4ccf5d01",
+      "same_android_bytes": true,
+      "reference_ssim8": 0.9759
+    }
+  ]
+}

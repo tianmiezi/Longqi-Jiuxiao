@@ -26,7 +26,9 @@ void ALongqiXR::SampleReins(double dt,bool headset){
  Adapt=headset;
  Intent={};
  if(!Adapt)return;
- if(Basic26&&(CheckFrame<3||CheckFrame%540==27||LastCapture26<0)&&!GripDemo26){
+ // Diagnostics only. LastCapture26 is -1 for the entire gaze-only flight.
+ // Querying the provider on every frame in this mode also writes the log.
+ if(HornInput26&&!GripDemo26&&(CheckFrame==2||(Record&&CheckFrame%540==27))){
     auto trackers=IModularFeatures::Get().GetModularFeatureImplementations<IHandTracker>(IHandTracker::GetModularFeatureName());
     bool usable=false;
     for(auto* t:trackers)if(t->GetHandTrackerDeviceTypeName()==FName(TEXT("OpenXRHandTracking")))usable=t->IsHandTrackingStateValid();
@@ -56,8 +58,8 @@ void ALongqiXR::SampleReins(double dt,bool headset){
  const bool anyController=Frame.Pad[0].Valid||Frame.Pad[1].Valid;
  // Active controller presses have priority. Resting controllers can still
  // report a tracked pose when PICO starts supplying hand joints.
- if(Basic26)ControllerWindow26=engaged&&anyController?.37:FMath::Max(.0,ControllerWindow26-dt);
- if((!anyController||Basic26)&&GEngine&&GEngine->XRSystem.IsValid()){
+ if(HornInput26)ControllerWindow26=engaged&&anyController?.37:FMath::Max(.0,ControllerWindow26-dt);
+ if((!anyController||HornInput26)&&GEngine&&GEngine->XRSystem.IsValid()){
     // UE 5.7 OpenXRHandTracking returns transformed world joints from
     // GetAllKeypointStates. Request world explicitly and undo that transform.
     const FTransform anchor=GEngine->XRSystem->GetTrackingToWorldTransform();
@@ -65,30 +67,35 @@ void ALongqiXR::SampleReins(double dt,bool headset){
        FXRHandTrackingState hand;
        UHeadMountedDisplayFunctionLibrary::GetHandTrackingState(this,EXRSpaceType::UnrealWorldSpace,
          i?EControllerHand::Right:EControllerHand::Left,hand);
-       if(Basic26&&CheckFrame%360==43)
+       if(HornInput26&&CheckFrame%360==43)
           UE_LOG(LogTemp,Display,TEXT("XR_JOINTS26 side=%d valid=%d tracking=%d count=%d"),
              i,hand.bValid,hand.TrackingStatus==ETrackingStatus::Tracked,hand.HandKeyLocations.Num());
        if(!hand.bValid||hand.TrackingStatus!=ETrackingStatus::Tracked||hand.HandKeyLocations.Num()<26)continue;
        auto point=[&](EHandKeypoint which){return anchor.InverseTransformPosition(hand.HandKeyLocations[int(which)]);};
-       if(Basic26){
+       if(HornInput26){
           for(int k=0;k<26;k++)Tracked26[i].J[k]=anchor.InverseTransformPosition(hand.HandKeyLocations[k]);
           if(!Tracked26[i].Read(Frame.Eye,i))continue;
        }
        using K=EHandKeypoint;
        Frame.Hand[i]=Reins::Articulate(Frame.Eye,point(K::Wrist),point(K::Palm),point(K::IndexProximal),
           point(K::LittleProximal),point(K::MiddleProximal),point(K::ThumbTip),point(K::IndexTip),
-          point(K::MiddleTip),point(K::LittleTip),i==0,Basic26&&Held?MenuPinch27:Filter.Pinch);
+          point(K::MiddleTip),point(K::LittleTip),i==0,HornInput26&&Held?MenuPinch27:Filter.Pinch);
     }
  }
 #if WITH_EDITOR
  if(GripDemo26)SampleDemo26();
  if(Probe27||RouteTest27)HandsTest27();
+#elif PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+ if(CabinProof)ReplayCabinHands();
 #endif
- if(Basic26){
+ if(HornInput26){
     const bool both=Tracked26[0].Tracked&&Tracked26[1].Tracked;
     const bool single=Tracked26[0].Tracked||Tracked26[1].Tracked;
     const bool pinch=(Frame.Hand[0].Valid&&Frame.Hand[0].Pinched)||(Frame.Hand[1].Valid&&Frame.Hand[1].Pinched);
     MenuTap27=Held&&pinch&&!MenuPinch27;MenuPinch27=pinch;
+    // Only automatic input may fall back to gaze after sustained tracking loss.
+    MissingPair26=!Held&&InputMode27==0&&PairOwns26&&!single?MissingPair26+FMath::Min(dt,.067):0.;
+    if(MissingPair26>1.12){ForgetClasp26();Steer=0.;Filter.Center();}
     if(Held)PairOwns26=single;
     else if(PadsOnly27()||(ControllerWindow26>0.&&anyController)){
        if(PairOwns26||Clasp26.Mask()!=0)ForgetClasp26();
@@ -101,14 +108,14 @@ void ALongqiXR::SampleReins(double dt,bool headset){
  if(Intent.Changed||Intent.Lost){
     if(!LockSkills)CancelCasting();
     if(Intent.Changed){
-       if(!Basic26||!Held)ClearLook();
+       if(!HornInput26||!Held)ClearLook();
        UE_LOG(LogTemp,Display,TEXT("XR_REINS mode=%s tilt=%d left=%d right=%d hands=%d/%d"),
           Reins::Name(Filter.Source),TwoHand,Frame.Pad[0].Valid,Frame.Pad[1].Valid,Frame.Hand[0].Valid,Frame.Hand[1].Valid);
     }
  }
  if(!Intent.Lost&&!Buttons[Guide]&&!Buttons[Strike]&&!Buttons[Home]&&!Buttons[Align]&&
     !Frame.Hand[0].Fist&&!Frame.Hand[1].Fist)LockSkills=false;
- if(Basic26)DriveGloves26(dt,engaged);
+ if(HornInput26)DriveGloves26(dt,engaged);
 }
 // The panel stands 165 cm ahead. Cast a ray from the centre of the actual
 // tracked eyes, in the panel's parent space. A row must be acquired anew
@@ -118,13 +125,13 @@ void ALongqiXR::ClearLook(){
  CursorLive27=false;CursorHold27=.0;
  if(MenuInk){
     MenuInk->SetVectorParameterValue(TEXT("Focus"),FLinearColor::Black);
-    if(Basic26)MenuInk->SetVectorParameterValue(TEXT("Pointer"),FLinearColor::Black);
+    if(HornInput26)MenuInk->SetVectorParameterValue(TEXT("Pointer"),FLinearColor::Black);
  }
 }
 bool ALongqiXR::GazeSelect(bool press,bool dominant){
  if(!Adapt||!Panel||!MenuInk||!Held||!Choices.Num())return false;
- const double dt=FMath::Clamp(Simulate&&Basic26?1./72.:StartTime-MenuTick,.0,.067);MenuTick=StartTime;
- if(Basic26){
+ const double dt=FMath::Clamp(Simulate&&HornInput26?1./72.:StartTime-MenuTick,.0,.067);MenuTick=StartTime;
+ if(HornInput26){
     if(dominant){ClearLook();return false;}
     CursorHold27+=dt;
     const auto tr=Panel->GetRelativeTransform();

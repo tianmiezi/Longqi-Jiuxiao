@@ -1,0 +1,8 @@
+// Offset just the 64 km shell. Drop it below the measured river beds
+// only after local pages are available. Restore the exact height bias
+// stored in A above the handover, before the planet replaces the terrain.
+[branch] if(Data.y<7.)return float3(.0,.0,.0);
+float2 offset=(P.xy-Eye.xy)*.01;
+float mask=1.-smoothstep(2970.,5740.,length(offset));
+float recover=smoothstep(272000.,451000.,Eye.z);
+return float3(.0,.0,25500.*Skirt*recover-36600.*mask*Ready.x);

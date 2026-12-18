@@ -2,6 +2,7 @@
 #include "CapeField.h"
 #include "HAL/FileManager.h"
 #include "Misc/Crc.h"
+#include "Misc/PackageName.h"
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
@@ -15,7 +16,12 @@ namespace Jade {
 namespace {
 constexpr int CellSize=288;
 constexpr int StandardRange=2;
-constexpr int DrawRange=9; // never less than 9 whole cells ahead on each axis
+constexpr int DrawRange=12; // At sea level keep 10.37 km of 864 m pages plus the whole-island shell.
+constexpr int MiddleRange=3;
+// Beyond the middle ring, use a single receiver with clustered silhouettes per 3 x 3 outer pages.
+constexpr int RidgeRatio=3;
+constexpr int RidgeSize=CellSize*3*RidgeRatio;
+constexpr int RidgeRange=DrawRange/RidgeRatio;
 inline double ArcRand(FRandomStream& rnd){return rnd.FRandRange(-1.f,1.f);}
 inline double Wave(double x,double y){
  return FMath::Sin(.033*x+.017*y+.77*FMath::Sin(y*.0088))*.56+
@@ -26,6 +32,9 @@ inline double Wave(double x,double y){
 #include "JadeTree21.inl"
 #include "JadePlants.inl"
 #include "JadeGarden.inl"
+void CastForest23(FJadeChunk&,FIntPoint,int,const TArray<FVector4f>&);
+namespace Pools21 {inline double Receiver(double x,double y);}
+#include "JadeUnderstory.inl"
 #include "JadeLagoon23.inl"
 namespace Shoals23 { void Bait(FBrush&,FVector,double,double,int,bool,bool); }
 #include "JadePools21.inl"
@@ -83,7 +92,7 @@ TSharedPtr<FJadeChunk> MakeCell(FIntPoint key,bool skipLand,bool skipWater,bool 
  const bool ridge=pass&&key.X>=-2&&key.X<2&&key.Y>=-1&&key.Y<1;
  const int distant=skyline24?36:!pass?(compact?18:26):ridge?(compact?32:44):
     key.X>=2?10:(compact?16:19);
- const int n=far?distant:middle?(compact?14:21):channel?(compact?64:132):bank?(compact?42:104):(compact?32:Island()?78:70);
+ const int n=skyline24?40:far?distant:middle?(compact?14:21):channel?(compact?64:132):bank?(compact?42:104):(compact?32:Island()?78:70);
  const int w=n+1;
  const double step=double(length)/n;
  TArray<FSite> points;points.SetNumUninitialized(w*w);
@@ -153,14 +162,23 @@ TSharedPtr<FJadeChunk> MakeCell(FIntPoint key,bool skipLand,bool skipWater,bool 
           if(!FSites22::InGallery(ground.P[a],ground.P[c],ground.P[d]))ground.Tri(a,c,d);
        }else ground.Quad(a,b,c,d);
        if(!skipWater){
+          // The highest pool drains over the carved lip into a separate
+          // plunge basin. Never triangulate water through the rock curtain.
+          const bool falls=x>6360.&&x<6652.&&y>1014.&&y<1264.;
+          const auto bridge=[&](int s,int t,int u){
+             if(!falls)return false;
+             const double lo=FMath::Min3(water.P[s].Z,water.P[t].Z,water.P[u].Z);
+             const double hi=FMath::Max3(water.P[s].Z,water.P[t].Z,water.P[u].Z);
+             return hi>24000.&&lo<47520.;
+          };
           auto wet=[&](int p){
              const double level=points[p].Pool;
              return level>.03&&FMath::Abs(level-540.)>.075&&FMath::Abs(level-3336.)>.075&&points[p].Floor<level+1.46;
           };
           if(wet(a)||wet(b)||wet(c)||wet(d)){
-             if(portal){
-                if(!FSites22::InGallery(water.P[a],water.P[b],water.P[c]))water.Tri(a,b,c);
-                if(!FSites22::InGallery(water.P[a],water.P[c],water.P[d]))water.Tri(a,c,d);
+             if(portal||falls){
+                if(!bridge(a,b,c)&&!FSites22::InGallery(water.P[a],water.P[b],water.P[c]))water.Tri(a,b,c);
+                if(!bridge(a,c,d)&&!FSites22::InGallery(water.P[a],water.P[c],water.P[d]))water.Tri(a,c,d);
              }else water.Quad(a,b,c,d);
           }
        }
@@ -246,6 +264,10 @@ static TSharedPtr<FJadeChunk> Cell22(FIntPoint key,bool bare,bool dry,bool compa
     }
  }
  if(FMath::Abs(key.X)>=50000)return tile;
+ if(!bare){
+    if(!tile->CachedBytes&&!compact&&tile->Crowns>0)ReceiveForest21(*tile,key,78);
+    if(!compact&&!prebuilt)Understory::Edge(*tile,key,false);
+ }
  if(!JadeField::FSites22::Touches(key,288))Simplify24(tile->Soil);
  if(!dry)Shoals23::Range(*tile,key);
  if(!bare)Habitats22::Margin(tile->Sites22[0],key);
@@ -257,6 +279,9 @@ static TSharedPtr<FJadeChunk> Cell22(FIntPoint key,bool bare,bool dry,bool compa
  }
  return tile;
 }
+#if WITH_EDITOR
+#include "SpaceReefExport.inl"
+#endif
 } // namespace
 } // Jade
 
@@ -305,6 +330,7 @@ void FJadeScenery::Initialize(AActor* owner,USceneComponent* parent,UMaterialInt
     Sectors.Reset();Packed.Reset();
     UE_LOG(LogTemp,Error,TEXT("XR_SCULPTS invalid map payload"));
  }
+ PrepareIce();
  Terrain=material(TEXT("Route"));
  Crest=material(TEXT("Pearl"));
  Swell=material(TEXT("Shallow"));
@@ -313,6 +339,9 @@ void FJadeScenery::Initialize(AActor* owner,USceneComponent* parent,UMaterialInt
  Grove=material(TEXT("Grove"));
  LoadWoods();
  if(Atlas&&!SkipSurface)Jade::Lagoon23::Start();
+#if WITH_EDITOR
+ if(Atlas&&!SkipSurface&&SurveyMode&&FParse::Param(args,TEXT("XRReefBake")))Jade::ExportSpaceReef();
+#endif
  if(Atlas&&!SkipFoliage&&!Jade::Timber21::Load())UE_LOG(LogTemp,Warning,TEXT("XR_BRANCHES21 invalid bank, using canopy fallback"));
  Grotto=material(TEXT("Nursery"));
  Shore22=material(TEXT("Shore22"));Cascade22=material(TEXT("Cascade22"));
@@ -399,6 +428,8 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  // High-altitude players use the broad terrain and the planet shell.
  // Hold onto cached cells, but stop generating detail no one can see.
  Published25=false;
+ const int32 arrival=ArrivalStop;
+ ArrivalStop=-1;
  // DMA uploads and retiring old surveys must not arrive as the same burst.
  // The queue contains only invisible sections. Reuse them before freeing any.
  for(int n25=0;!Retire25.IsEmpty()&&n25<(Retire25.Num()>36?4:2);++n25){
@@ -412,11 +443,12 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  if(first){
     BlendToSpace=JadeField::Ease(9000.,25200.,eye.Z);
  }
- const bool ground=BlendToSpace<.99999&&eye.Z<FMath::Max(here.Floor,here.Pool)+(Atlas?3220.:6580.);
+ const bool ground=BlendToSpace<.99999&&eye.Z<FMath::Max(here.Floor,here.Pool)+(Atlas?(Tight?3220.:4570.):6580.);
  if(!ground&&Near){
     Near=false;
     for(auto& pair:Woods)pair.Value.Show(false);
-    for(auto& t:Live)for(auto p:t.Value.Parts)if(p.IsValid())p->SetVisibility(false);
+    // Hide sections without reallocating every buffer on the return dive.
+    for(auto& t:Live)for(auto p:t.Value.Parts)if(p.IsValid()&&p->IsVisible()&&p->IsMeshSectionVisible(0))p->SetMeshSectionVisible(0,false);
     CurrentCell={-1000,-1000};
  }
  if(!ground){
@@ -428,7 +460,7 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  // The survey is already present at every distance. Change the resolution
  // of cells under the rider, keeping the outer silhouette and cache intact.
  const double altitudeAGL=eye.Z-FMath::Max(here.Floor,here.Pool);
- CoarseFlight=altitudeAGL>(CoarseFlight?760.:1130.);
+ CoarseFlight=altitudeAGL>(CoarseFlight?912.:1340.);
  // Keep a continuous island underneath the active patches. The baked 864 m
  // pages carry the outer ring. Only a small area needs the 288 m patches.
  // At 288 m/s the previous five-wide inner ring changed up to ten pages
@@ -439,11 +471,11 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  // Three contiguous landscape scales, 288 / 864 / 2592 m. Group
  // survey and vegetation submissions in the outer nine kilometres.
  const int Outer=Atlas?3:Compact?6:DrawRange;
- const int Horizon24=4;
- const int Mid=Atlas?(CoarseFlight?-1:(Compact||Tight?2:3)):Outer;
+ const int Horizon24=RidgeRange;
+ const int Mid=Atlas?(CoarseFlight?-1:(Compact||Tight?2:MiddleRange)):Outer;
  if(!Near){
     Near=true;FreshTree21=true;
-    for(auto& t:Live)for(auto p:t.Value.Parts)if(p.IsValid())p->SetVisibility(true);
+    // HideOverlaps restores exactly the selected representation this frame.
  }
  const FIntPoint next(FMath::FloorToInt(eye.X/CellSize),FMath::FloorToInt(eye.Y/CellSize));
  const FIntPoint wide(100000+FMath::FloorToInt(eye.X/(3*CellSize)),FMath::FloorToInt(eye.Y/(3*CellSize)));
@@ -458,7 +490,7 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  auto inside=[&](FIntPoint a){
     if(a.X>150000){
        const int dx=a.X-crest24.X,dy=a.Y-crest24.Y;
-       return Atlas&&(dx*dx+dy*dy<=13);
+       return Atlas&&(dx*dx+dy*dy<=(Compact||Tight?13:RidgeRange*(RidgeRange+1)));
     }
     if(a.X>50000){
        const int dx=a.X-wide.X,dy=a.Y-wide.Y;
@@ -483,6 +515,19 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
  };
  auto other=[&](FIntPoint a){
     return a+FIntPoint(a.X< -50000?100000:-100000,0);
+ };
+ const FVector forward=FRotator(0.,yaw,0.).Vector();
+ auto priority=[&](FIntPoint k){
+    // A glimpse through the curtain must never reveal the empty canyon.
+    // Its whole ceiling belongs to one key, not necessarily the eye's cell.
+    if(Atlas&&k==FIntPoint(22,3)&&FMath::Abs(eye.X-6520.)<415.&&FMath::Abs(eye.Y-1142.)<306.)return -2600.;
+    const bool broad=k.X>50000;
+    const bool horizon=k.X>150000;
+    if(broad)k.X-=horizon?200000:100000;
+    else k=location(k);
+    const double extent=(horizon?9.:broad?3.:1.)*CellSize;
+    const FVector v((k.X+.5)*extent-eye.X,(k.Y+.5)*extent-eye.Y,0.);
+    return v.Size()-(broad?.29:.379)*(v|forward)+(horizon?1500.:broad?-223.:.0);
  };
  if(first||CurrentCell!=next||LastRing!=Sides){
     LastRing=Sides;
@@ -514,29 +559,45 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
        if(!inside(key))continue;
        if(!Pending.Contains(key)&&!Live.Contains(key)&&(!Building||key!=BuildKey))Queue.Add(key);
     }
-    const FVector forward=FRotator(0.,yaw,0.).Vector();
-    auto priority=[&](FIntPoint k){
-       const bool broad=k.X>50000;
-       const bool horizon=k.X>150000;
-       if(broad)k.X-=horizon?200000:100000;
-       else k=location(k);
-       const double extent=(horizon?9.:broad?3.:1.)*CellSize;
-       const FVector v((k.X+.5)*extent-eye.X,(k.Y+.5)*extent-eye.Y,0.);
-       return v.Size()-(broad?.29:.379)*(v|forward)+(horizon?1500.:broad?-223.:.0);
-    };
     Queue.Sort([&](FIntPoint a,FIntPoint b){return priority(a)>priority(b);});
+ }
+ // A menu cut can cross the entire island. Submit the closest visible
+ // patch in full before the first post-cut frame. The coarse survey has no
+ // grotto wall or reef relief. Never do synchronous work during ordinary flight.
+ const double startArrival=arrival>=0?FPlatformTime::Seconds():0.;
+ FIntPoint front=next;
+ bool priming=false;
+ if(arrival>=0&&Atlas&&!CoarseFlight){
+    const auto focus=eye+forward*(Submerged?32.:66.);
+    front=arrival==9?FIntPoint(22,3):FIntPoint(FMath::FloorToInt(focus.X/CellSize),FMath::FloorToInt(focus.Y/CellSize));
+    if(!wanted(front))front=next;
+    if(!Building&&Queue.RemoveSingle(front)){
+       BuildKey=front;
+       Building=Cell22(front,SkipFoliage,SkipSurface,Compact||Tight,Woods.Contains(front));
+       Stage=0;
+    }
+    priming=Building&&BuildKey==front;
  }
  // Prime the visible departure cells behind the launch screen. Later,
  // publish in a bounded time slice, prioritising the current heading.
  const double budgetEnd=FPlatformTime::Seconds()+(first?.44:Grade22>=2?.00068:.00138);
  int uploads25=0;
- for(int tick=0;tick<(first?70:6);tick++){
+ for(int tick=0;tick<(first?70:priming?10:6);tick++){
  if(!Building){
+    // Never consume the first ready hash slot unconditionally. Recycling
+    // that slot could starve a completed, expensive foreground page while
+    // dozens of cheap, distant pages passed it. Inspect at most five jobs.
+    FIntPoint best=FIntPoint::ZeroValue;
+    double lowest=1.e15;
     for(auto it=Pending.CreateIterator();it;++it){
        if(!it.Value().IsReady())continue;
-       if(wanted(it.Key())){BuildKey=it.Key();Building=it.Value().Get();Stage=0;}
-       it.RemoveCurrent();
-       if(Building)break;
+       if(!wanted(it.Key())){it.RemoveCurrent();continue;}
+       const double score=priority(it.Key());
+       if(score<lowest){lowest=score;best=it.Key();}
+    }
+    if(lowest<1.e15){
+       BuildKey=best;Building=Pending.FindChecked(best).Get();Stage=0;
+       Pending.Remove(best);
     }
     if(first&&!Building&&Live.Num()<21&&Queue.Num()){
        BuildKey=Queue.Pop(EAllowShrinking::No);
@@ -589,8 +650,18 @@ void FJadeScenery::Stream(const FVector& eye,double yaw,bool first){
        Crowns+=tile.Crowns;Building.Reset();
     }
  }else break;
+ if(priming){if(!Building)break;continue;}
  if(FPlatformTime::Seconds()>budgetEnd||(!first&&Atlas&&uploads25>=(Grade22>=2?2:3)))break;
  }
+#if !UE_BUILD_SHIPPING
+ if(arrival>=0){
+    const auto* page=Live.Find(front);
+    UE_LOG(LogTemp,Display,TEXT("SPACE_LANDING stop=%d cell=%d,%d ready=%d gallery=%d reef=%d primed=%d uploads=%d ms=%.3f"),
+       arrival,front.X,front.Y,int(page&&page->Ready),int(page&&page->Sites22[2].IsValid()),
+       int(page&&(page->Garden[0].IsValid()||page->Garden[1].IsValid()||page->Garden[2].IsValid())),
+       int(priming),uploads25,1000.*(FPlatformTime::Seconds()-startArrival));
+ }
+#endif
  // Async traffic is bounded independently of how many tiles are visible.
  while(Pending.Num()<(Compact||Tight?2:Atlas&&Grade22>0?3:5)&&Queue.Num()){
     auto key=Queue.Pop(EAllowShrinking::No);
@@ -635,11 +706,11 @@ void FJadeScenery::HideOverlaps(const FVector& eye){
     const bool detail=!wide&&!middle;
     const int mx=item.Key.X+(middle?100000:skyline24?-200000:wide?-100000:0);
     const int my=item.Key.Y;
-    const double w=skyline24?2592.:wide?864.:288.;
+    const double w=skyline24?double(Jade::RidgeSize):wide?864.:288.;
     const double dx=eye.X-FMath::Clamp(eye.X,mx*w,(mx+1)*w);
     const double dy=eye.Y-FMath::Clamp(eye.Y,my*w,(my+1)*w);
     const double d2=dx*dx+dy*dy;
-    bool covered=wide&&d2<3510.*3510.;
+    bool covered=wide&&d2<FMath::Square(skyline24?6880.:3510.);
     if(covered){
        for(int yy=0;yy<3&&covered;++yy)for(int xx=0;xx<3;++xx){
           const FIntPoint k(3*mx+xx+(skyline24?100000:0),3*my+yy);
@@ -667,24 +738,31 @@ void FJadeScenery::HideOverlaps(const FVector& eye){
        else if(zmax<535.&&FMath::Abs(eye.Z-540.)<318.&&
            JadeField::Water(b.Origin.X*.01,b.Origin.Y*.01)>539.)bottom=true;
     }
-    const bool ground=!covered&&(!bottom||(!skyline24&&soilRange<1260.*1260.));
-    draw(soil,Submerged?(!skyline24&&soilRange<1230.*1230.):!bottom,ground);
-    const double floraRange=Atlas?(high?8460.:wide?9730.:3750.):(high?2870.:1.e8);
+    const double optical=eye.Z>225.?764.:eye.Z< -94.?249.:338.;
+    const bool ground=!covered&&(!bottom||(!skyline24&&soilRange<optical*optical));
+    draw(soil,Submerged?(!skyline24&&soilRange<optical*optical):!bottom,ground);
+    const double floraRange=Atlas?(high?9460.:wide?10370.:3750.):(high?2870.:1.e8);
     const bool foliage=!covered&&!bottom&&dist(sec.Flora.Get(),eye)<floraRange*floraRange;
     const auto* local=detail&&Atlas?Life21.Find(FIntPoint(item.Key.X+100000,item.Key.Y)):nullptr;
     draw(sec.Flora.Get(),!Submerged&&!(local&&local->Visible),foliage);
-    draw(sec.Sea.Get(),!Submerged||soilRange<1590.*1590.,!covered);
+    // Beyond the local bank, the continuous lake and stream meshes
+    // take over. Avoid a second translucent draw after the fade.
+    draw(sec.Sea.Get(),!Submerged||soilRange<355.*355.,!covered&&(!Atlas||d2<1100.*1100.));
     if(detail){
        for(int layer22=0;layer22<4;layer22++)if(auto* part=sec.Sites22[layer22].Get()){
-          const double far22=layer22==0?397.-Grade22*42.:layer22==1?824.:1360.;
+          const double far22=layer22==0?481.-Grade22*37.:layer22==1?1070.:1730.;
           const bool enabled=layer22==0?!SkipFoliage:layer22==2||!SkipSurface;
           draw(part,enabled&&dist(part,eye)<far22*far22&&(!Submerged||layer22!=1));
        }
        for(auto& garden:sec.Garden)if(auto* part=garden.Get()){
-          const double threshold=Atlas?(Submerged?436.:293.):(Submerged?986.:574.);
+          // Use a conservative nearest point, never the page centre. Retain
+          // broad limestone forms after the finer anemones have attenuated.
+          const double brine25=(eye.Z< -99.?197.:263.)-Grade22*26.;
+          const double threshold=Atlas?(Submerged?(eye.Z<1.?brine25:426.-Grade22*48.):289.-Grade22*49.):(Submerged?986.:574.);
           const auto& box=part->Bounds;
           const double relief=FMath::Abs(eye.Z-box.Origin.Z*.01)-box.BoxExtent.Z*.01;
-          draw(part,relief<(Submerged?388.:237.)&&dist(part,eye)<threshold*threshold);
+          const double heightGate=Submerged?321.:(box.Origin.Z>22500.?137.:201.);
+          draw(part,relief<heightGate&&dist(part,eye)<threshold*threshold);
        }
     }
  }
@@ -708,15 +786,27 @@ void FJadeScenery::Render(const FVector& eye,double yaw,double seconds,double dt
  WaterTint=FMath::Lerp(WaterTint,under?1.:0.,1.-FMath::Exp(-dt*12.));
  // Keep both sides resident for a smooth breach. Only omit objects whose
  // entire receiver is outside the underwater optical range.
- Submerged=under&&WaterTint>.971&&JadeField::Water(eye.X,eye.Y)-z>1.74;
+ const double localWater=WaterTint>.008?JadeField::Water(eye.X,eye.Y):0.;
+ Submerged=under&&WaterTint>.971&&localWater-z>1.74;
  UpdateLandscape(eye,under);
  const FLinearColor tone(float(WaterTint),float(Orbit),float(haze),1.f);
  Terrain->SetVectorParameterValue(TEXT("Atmosphere"),tone);
+ if(Atlas){
+    // Leave the horizon in place until the surrounding survey has arrived.
+    // Restore it before the deck is retired when climbing.
+    const double limit=Near?1.-Ease(Compact||Tight?2110.:2860.,Tight?3180.:4370.,z-FMath::Max(double(JadeField::Bed(eye.X,eye.Y)),JadeField::Water(eye.X,eye.Y))):0.;
+    const double coverage=limit*Ease(18.,68.,double(Live.Num()));
+    Terrain->SetVectorParameterValue(TEXT("NearSurface"),FLinearColor(float(coverage),0,0,0));
+ }
  Relief->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  OuterWater->SetVectorParameterValue(TEXT("Surface"),FLinearColor(tone.R,tone.G,tone.B,1.f));
  Sky->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  Grove->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  Grotto->SetVectorParameterValue(TEXT("Atmosphere"),tone);
+ if(z<1170.){
+    const FVector observer=eye-LocalOffset;
+    Grotto->SetVectorParameterValue(TEXT("Observer"),FLinearColor(float(observer.X),float(observer.Y),float(observer.Z),1.f));
+ }
  Shore22->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  Cascade22->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  if(Atlas){StreamLife21(eye);Wildlife27(eye,seconds,tone);}
@@ -733,22 +823,26 @@ void FJadeScenery::Render(const FVector& eye,double yaw,double seconds,double dt
  // One cloud integrator stays in front of both terrain and the analytic
  // planet. The deck persists through the transport and floating-origin cuts.
  const bool showMist=WaterTint>.008||(!under&&z>960.&&z<26200.&&!Remote);
+#if !UE_BUILD_SHIPPING
+ // The shell and the far cloud bank must remain visible in BOTH images.
+ if(SkipWeatherQA||FreezeWeatherQA)
+    Mist->SetVectorParameterValue(TEXT("Budget22"),FLinearColor(.5f*Grade22,SkipWeatherQA?1.f:0.f,FreezeWeatherQA?1.f:0.f,1.f));
+#endif
  if(Sheets->IsVisible()!=showMist)Sheets->SetVisibility(showMist);
  if(showMist){
     Sheets->SetWorldLocation((eye-LocalOffset)*100.);
     // Increase ray baseline with altitude so rebasing to 98 km cannot
     // quantise the phase of the distant weather per eye.
-    // The normal ocean only needs a distant light veil. In the palace
-    // the shafts must also reach the disc and stairs 20-200 metres away.
-    // Bring the ray shell ahead of them and still depth-test the rider.
-    const double scale=1.+9.*Ease(11120.,14900.,z)+32.*(1.-Ease(1400.,3060.,z))*
-       (1.-Ease(.0,.58,double(BasinWeight32)));
+    // The Space shell is already brought to the foreground when wet.
+    // Keep a slightly larger shell in the palace so that nearby columns
+    // still intersect the short-range shafts.
+    const double scale=WaterTint>.008?FMath::Lerp(.39,1.,Ease(.0,.58,double(BasinWeight32))):1.+9.*Ease(11120.,14900.,z)+32.*(1.-Ease(1400.,3060.,z));
     Sheets->SetWorldScale3D(FVector(scale));
  }
  if(showMist){
     const float low=Cape::RideCloudBase;
     const float span=Cape::RideCloudTop-Cape::RideCloudBase;
-    Mist->SetVectorParameterValue(TEXT("Deck"),FLinearColor(low,span,Atlas?1.f:0.f,1.f));
+    Mist->SetVectorParameterValue(TEXT("Deck"),FLinearColor(low,span,float(localWater),1.f));
  }
  Crest->SetVectorParameterValue(TEXT("Atmosphere"),tone);
  Inland21->SetVectorParameterValue(TEXT("Surface"),FLinearColor(tone.R,tone.G,tone.B,1.f));
@@ -850,11 +944,15 @@ void FJadeScenery::Render(const FVector& eye,double yaw,double seconds,double dt
  }else{
     Mist->SetVectorParameterValue(TEXT("Bridge"),FLinearColor(0.f,float(dip),PassageRoute?1.f:0.f,1.f));
  }
- if(Layer->IsMeshSectionVisible(0)!=(BlendToSpace<.99999&&!Submerged))Layer->SetMeshSectionVisible(0,BlendToSpace<.99999&&!Submerged);
+ bool outerReceiver=BlendToSpace<.99999&&!Submerged;
+#if WITH_EDITOR
+ if(SurveyMode&&FParse::Param(FCommandLine::Get(),TEXT("QAHideShell")))outerReceiver=false;
+#endif
+ if(Layer->IsMeshSectionVisible(0)!=outerReceiver)Layer->SetMeshSectionVisible(0,outerReceiver);
  if(SurveyMode&&seconds-NormalTime>4.){
     NormalTime=seconds;
     UE_LOG(LogTemp,Display,TEXT("XR_RESIDENT estimateMiB=%.1f highMiB=%.1f lowMemory=%d"),double(ActiveBytes)/1048576.,double(HighWater)/1048576.,int(Tight));
-    UE_LOG(LogTemp,Display,TEXT("XR_DISTANCE hits=%d generated=%d MiB=%.1f mid_m=%d far_m=%d altitude=%.1f sphere=%.5f"),Hits,Misses,double(Reads)/1048576.,(Compact?6:Jade::DrawRange)*288,(Compact?6:Jade::DrawRange)*864,z,BlendToSpace);
+    UE_LOG(LogTemp,Display,TEXT("XR_DISTANCE hits=%d generated=%d MiB=%.1f mid_m=%d far_m=%d altitude=%.1f sphere=%.5f"),Hits,Misses,double(Reads)/1048576.,(CoarseFlight?0:Compact||Tight?2:Jade::MiddleRange)*288,(Atlas?(Compact||Tight?9:Jade::DrawRange):Compact?6:Jade::DrawRange)*864,z,BlendToSpace);
     UE_LOG(LogTemp,Display,TEXT("XR_STREAM cells=%d workers=%d queue=%d treesBuilt=%d trisBuilt=%d orbit=%.3f arc_deg=%.6f"),
      Live.Num(),Pending.Num(),Queue.Num(),Crowns,Triangles,Orbit,FMath::RadiansToDegrees(ArcTravel));
  }
@@ -918,6 +1016,8 @@ void FJadeScenery::Effects(const Eastern::FCloudDragon& d,double time){
 void FJadeScenery::End(){
  ReleaseMoon33();
  ReleaseCourt32();
+ for(auto& p:IceBuffers){if(p.IsValid())p->DestroyComponent();p.Reset();}
+ IceSector=VisibleIce=VisibleMirror=INDEX_NONE;
  for(auto p:Pod27)if(p.IsValid())p->DestroyComponent();
  Live27=0;Pod27.Reset();
  for(auto& cell:Woods)for(auto part:cell.Value.Patches)if(part.IsValid())part->DestroyComponent();

@@ -7,6 +7,7 @@ TSharedPtr<FPatch> Land(FIntPoint key){
  auto out=MakeShared<FPatch>();
  FJadeChunk local;
  PlantCell(local,key,false,false,nullptr,0,false,true);
+ Understory::Edge(local,key,true);
  out->FullTrees25=local.FullTrees25;out->Trees=local.Crowns;out->Batch=MoveTemp(local.Flora);
  return out;
 }
@@ -22,7 +23,7 @@ inline double Receiver(double x,double y){
 #include "JadeReef22.inl"
 #include "JadeBarrier25.inl"
 #include "JadeRun27.inl"
-TSharedPtr<FPatch> Pool(FIntPoint key){
+TSharedPtr<FPatch> Pool(FIntPoint key,bool plant){
  using namespace JadeField;
  auto out=MakeShared<FPatch>();
  auto& b=out->Batch;b.Map=true;
@@ -68,7 +69,11 @@ TSharedPtr<FPatch> Pool(FIntPoint key){
        if(sea&&scale>1.48&&rand()<.76){
           if(depth>58.&&scale>2.32)pc23.Scar(foot,FVector(2.22*scale,1.51*scale,h*1.212),stone25,angle,rand()*9.);
           else pc23.Limestone(foot,FVector(scale,scale*.873,h),stone25,10,rand()*7.,angle);
-       }else Cobble(b,foot,scale,h,angle,gen);
+       }else{
+          const int first=b.P.Num();
+          Cobble(b,foot,scale,h,angle,gen);
+          if(slope>.29&&(outer22||basin))FitSkirt24(b,first,12,scale);
+       }
        out->Stones++;
        if(rand()<.68&&slope<.69){
           FVector j=foot+Dir(angle)*scale;
@@ -124,7 +129,46 @@ TSharedPtr<FPatch> Pool(FIntPoint key){
        if(depth>39.)pc23.Medusa(FVector(x,y,-depth),.71+1.39*rand(),rand()*6.27);
     }
  }
- for(int group=0;group<4;group++){
+ // Schools cross the natural channel between the two limestone banks.
+ // Samples belong to a world-space patch, never to a moving camera.
+ // Trade one off-channel school for this one. Silhouettes use the
+ // existing opaque batch and WPO orbit. Test clearance around the orbit.
+ bool occupied=false;
+ if(outer22){
+    for(int i=-6;i<=6;++i){
+       FRandomStream shoal(91243+i*6977);
+       const double sx=18045.+i*43.7+3.8*ArcRand(shoal);
+       const double sy=FSites22::Passage25(sx);
+       if(sx<left||sx>=left+96.||sy<right||sy>=right+96.)continue;
+       const double dir=1.23+ArcRand(shoal)*.286+(i%2?UE_DOUBLE_PI:0.);
+       const int pigment=(i+6)%4;
+       const int kinds[]={2,5,0,1};
+       const int species=kinds[pigment];
+       const double elevation=-13.7+2.2*ArcRand(shoal);
+       const double phase=3.+(i+6)%13;
+       const int n=10+shoal.RandRange(0,6);
+       for(int j=0;j<n;++j){
+          const double u=j*2.39996,rad=FMath::Sqrt(j+.25);
+          const FVector pos(sx+rad*1.38*FMath::Sin(u),sy+rad*1.01*FMath::Cos(u),elevation+.611*rad*FMath::Sin(1.21*u));
+          bool clear=true;
+          for(int k=0;k<8;++k){
+             const FVector test=pos+Dir(dir)*(6.6*FMath::Sin(k*.78539816))+Dir(dir+1.5707963)*(4.3*FMath::Cos(k*.78539816));
+             if(Bed(test.X,test.Y)>pos.Z-4.6){clear=false;break;}
+          }
+          if(!clear)continue;
+          const double size=1.29+.78*shoal.FRand()+.182*(j<3);
+          const double turn=dir+.163*ArcRand(shoal);
+          // The leading fish cross the rider at arm's length. Give these the
+          // full loft, curved operculum, fin rays and domed cornea. Use the
+          // regular shoal topology behind them and bound the vertex cost.
+          if(j<4&&b.P.Num()<18750)Lagoon23::Place(b,pos,size*1.05,turn,phase,species);
+          else if(j<9)Fish(b,pos,size,turn,phase,0,species);
+          else Shoals23::Bait(b,pos,size*.87,turn,int(phase),true,false);
+          occupied=true;++out->FishCount;
+       }
+    }
+ }
+ for(int group=0;group<(occupied?3:4);group++){
     const double x=left+14.+68.*rand(),y=right+14.+68.*rand();
     const auto home=Site(x,y);
     const double room=home.Pool-home.Floor;
@@ -153,6 +197,10 @@ TSharedPtr<FPatch> Pool(FIntPoint key){
        else Shoals23::Bait(b,p,bodySize23*.83,a,int(seed),marine,kind23==6);
        out->FishCount++;
     }
+ }
+ if(plant){
+    if(basin&&b.P.Num()<15800)GardenBanks23(b,left,right,*out,false);
+    Understory::Floor(*out,key);
  }
  return out;
 }

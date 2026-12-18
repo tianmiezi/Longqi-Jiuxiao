@@ -87,7 +87,15 @@ inline TSharedPtr<FJadeChunk> ReadCell(FIntPoint key,bool skip,bool dry,bool com
        }
     }
     if(info.Island&&tile->Crowns>0){
-       if(FMath::Abs(key.X)<50000)ReceiveForest21(*tile,key,78);
+       if(FMath::Abs(key.X)<50000){
+          // The old prebuilt stand has different thinning. Rebuild proxies
+          // and their shadows from exactly one placement stream.
+          const int reserve=tile->Crowns;
+          tile->Crowns=0;
+          TArray<FVector4f> roots;roots.Reserve(reserve);
+          PlantCell(*tile,key,false,false,&roots);
+          CastForest23(*tile,key,78,roots);
+       }
        else if(key.X< -50000){
           tile->Crowns=0;PlantCell(*tile,key+FIntPoint(100000,0),false,false,nullptr,0,true);
        }

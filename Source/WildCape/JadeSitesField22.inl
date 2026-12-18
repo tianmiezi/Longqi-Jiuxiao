@@ -45,8 +45,8 @@ struct FSites22 {
  static bool Touches(FIntPoint cell,int width){
     const double x=double(cell.X)*width,y=double(cell.Y)*width;
     auto intersect=[&](double l,double t,double r,double b){return x<=r&&x+width>=l&&y<=b&&y+width>=t;};
-    return intersect(-7100.,4500.,-5100.,6500.)||intersect(6370.,1035.,6600.,1250.)
-        ||intersect(17430.,-3940.,18510.,-2930.);
+    return intersect(-7100.,4500.,-5100.,6500.)
+        ||intersect(6350.,1002.,6662.,1285.)||intersect(17430.,-3940.,18510.,-2930.);
  }
  // Remove only faces actually entering the gallery. Test bounding boxes
  // conservatively so a distant LOD triangle cannot slice through the room.

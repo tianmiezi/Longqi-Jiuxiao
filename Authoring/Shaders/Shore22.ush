@@ -1,8 +1,0 @@
-float3 v=(P-Eye)*.01;
-float r=max(.01,length(v));
-float sunlight=saturate(.64+.18*Data.y+.12*sin(P.y*.031+P.z*.038));
-float3 leaf=Base*(.749+.58*sunlight);
-float3 mist=lerp(float3(.169,.253,.337),float3(.378,.563,.713),saturate(v.z/r+.62));
-float3 air=lerp(leaf,mist,1.-exp2(-r*.00094));
-float3 lake=lerp(leaf*float3(.63,.917,.872),float3(.041,.224,.291),1.-exp2(-r*.016));
-return lerp(air,lake,Zone.x);

@@ -1,0 +1,20 @@
+{
+  "sha256": "16d3ef97771e3185fe74eeebd39660357324a95ca5348c43da62c9fb55a945db",
+  "triangles": 16770,
+  "min_iou": 0.88,
+  "max_area_drift": 0.08,
+  "views": {
+    "front": {
+      "iou": 0.9241,
+      "area_change": -0.03038
+    },
+    "side": {
+      "iou": 0.93623,
+      "area_change": -0.02566
+    },
+    "overhead": {
+      "iou": 0.95933,
+      "area_change": -0.01484
+    }
+  }
+}

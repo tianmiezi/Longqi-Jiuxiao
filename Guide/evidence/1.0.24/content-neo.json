@@ -1,0 +1,48 @@
+{
+  "count": 27,
+  "by_menu": {
+    "surface": {
+      "Lake": 1,
+      "Estuary27": 11,
+      "Peak": 0,
+      "Ice": 2,
+      "Valley": 3,
+      "Court32": 18,
+      "Offshore": 4,
+      "Space": 5,
+      "Reeds": 7,
+      "Bath": 8,
+      "Cavern": 9,
+      "Coral": 10
+    },
+    "animals": {
+      "Stag27": 12,
+      "Egret28": 17,
+      "Turtle28": 15,
+      "Manta28": 16,
+      "Pod27": 14,
+      "Whale27": 13
+    },
+    "lunar": {
+      "MoonHome33": 19,
+      "MoonPlain33": 20,
+      "MoonGorge33": 21,
+      "MoonBasin33": 22,
+      "MoonCliff33": 23,
+      "MoonCrater33": 24,
+      "MoonWest33": 25,
+      "MoonFar33": 26,
+      "MoonClaw33": 27
+    }
+  },
+  "packaged_tree_bank": {
+    "sha256": "2a1a6334390c16ebebb47c3518ab3e8152ab8892fccb4b759ae7466526eee24e",
+    "bytes": 301804,
+    "meshes": 56,
+    "triangles": [
+      126,
+      146
+    ]
+  },
+  "file": "Longqi-Complete-arm64.apk"
+}

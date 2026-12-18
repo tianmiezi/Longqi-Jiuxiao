@@ -26,6 +26,7 @@
 #if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
 #include "ContentStreaming.h"
 #include "RHIGlobals.h"
+#include <sys/system_properties.h>
 #endif
 #include "XRBrush.h"
 #if WITH_EDITOR
@@ -175,14 +176,14 @@ void ALongqiXR::BeginPlay(){
 #endif
  const auto* args=FCommandLine::Get();
  Checking=FParse::Param(args,TEXT("XRCheck"));
- GConfig->GetBool(TEXT("Longqi.XR"),TEXT("BasicFlight26"),Basic26,GEngineIni);
+ GConfig->GetBool(TEXT("Longqi.XR"),TEXT("HornInput26"),HornInput26,GEngineIni);
 #if WITH_EDITOR
  GripDemo26=Checking&&FParse::Param(args,TEXT("XRHandDemo26"));
  Probe27=Checking&&FParse::Param(args,TEXT("XRMotion27"));
  RouteTest27=Checking&&FParse::Param(args,TEXT("XRMenu27"));
 #endif
- if(Full)Basic26=false;
- if(Basic26){
+ if(Full)HornInput26=false;
+ if(HornInput26){
     if(!Checking){
        GConfig->GetInt(TEXT("Longqi.Riding"),TEXT("ControlMode"),InputMode27,GGameUserSettingsIni);
        GConfig->GetInt(TEXT("Longqi.Riding"),TEXT("GesturePace"),GesturePace31,GGameUserSettingsIni);
@@ -218,7 +219,7 @@ void ALongqiXR::BeginPlay(){
  if(FParse::Param(args,TEXT("XRStandard")))CompactPreset=false;
  if(auto* gm=GetWorld()->GetAuthGameMode()){
     const auto spot=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Landing"));
-    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,27);
+    if(!spot.IsEmpty())SpawnPoint=FMath::Clamp(FCString::Atoi(*spot),0,28);
     if(UGameplayStatics::HasOption(gm->OptionsString,TEXT("Calm22")))LowMotion22=UGameplayStatics::ParseOption(gm->OptionsString,TEXT("Calm22"))==TEXT("1");
     MenuTestStart=!UGameplayStatics::HasOption(gm->OptionsString,TEXT("Cabin"));
     if(!MenuTestStart)Intro=false;
@@ -234,6 +235,21 @@ void ALongqiXR::BeginPlay(){
  GConfig->GetBool(TEXT("Longqi.XR"),TEXT("CaptureFlightIntervals"),captureDefault,GEngineIni);
  Record=Record||(captureDefault&&!FParse::Param(args,TEXT("XRNoRecord")));
  UE_LOG(LogTemp,Display,TEXT("XR_RECORD enabled=%d"),int(Record));
+#if !UE_BUILD_SHIPPING
+ // The tracking fixture is available only on the named virtual device.
+ // Do not alter user settings, enable it on a headset or replay after travel.
+ if(!Checking&&Atlas&&SpawnPoint==1&&HornInput26&&InputMode27==0&&Record&&
+    FParse::Param(args,TEXT("SpaceProof"))&&
+    (FParse::Param(args,TEXT("SpaceCabinProof"))||FParse::Param(args,TEXT("SpaceVisitProof")))&&
+    FParse::Param(args,TEXT("XRDirect"))){
+    char model[PROP_VALUE_MAX]={};
+    __system_property_get("ro.product.device",model);
+    const bool emulated=FCStringAnsi::Strcmp(model,"pico_spaceos_emulator_x86_64")==0;
+    VisitProof=emulated&&FParse::Param(args,TEXT("SpaceVisitProof"));
+    CabinProof=emulated&&!VisitProof&&FParse::Param(args,TEXT("SpaceCabinProof"));
+    if(CabinProof)UE_LOG(LogTemp,Display,TEXT("SPACE_CABIN input=synthetic_joints device=emulator"));
+ }
+#endif
 #endif
  WantCapture=FParse::Param(args,TEXT("XRShots"));
  if(Record)Intervals.Reserve(100000);
@@ -250,7 +266,7 @@ void ALongqiXR::BeginPlay(){
     Loong->SetVisibility(false);
     Ink=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/XRKit/M_Handpaint.M_Handpaint"));
     if(!Ink){UE_LOG(LogTemp,Error,TEXT("XR_NO_INK"));return;}
-    if(Basic26)InitGloves26();
+    if(HornInput26)InitGloves26();
     if(Empty)MakeStage();
     else {
        Spirit=MakeShared<Eastern::FCloudDragon>();
@@ -287,12 +303,12 @@ void ALongqiXR::BeginPlay(){
  }
  SetupCabin();
  const bool quote32=Checking&&Simulate&&FParse::Param(args,TEXT("XRPrologue32"));
- if(Basic26&&Intro&&!Empty&&!FParse::Param(args,TEXT("XRDirect"))&&(quote32||
+ if(HornInput26&&Intro&&!Empty&&!FParse::Param(args,TEXT("XRDirect"))&&(quote32||
     ((!Checking||RuntimeTest)&&(RequireHmd||UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayEnabled()))))SetupVerse32();
- // The standalone standard profile uses native eyes. XRBuffer80 changes
- // only eye density for comparison while keeping the exact same content.
+ // Set eye density on initial entry. Map or menu travel preserves the
+ // currently selected density, including a deliberate change to 100%.
 #if PLATFORM_ANDROID
- if(!Empty)BufferTest(!FParse::Param(args,TEXT("XRNativeEyes")));
+ if(!Empty&&MenuTestStart)BufferTest(!FParse::Param(args,TEXT("XRNativeEyes")));
 #else
  if(Full&&FParse::Param(args,TEXT("XRBalanced"))&&!FParse::Param(args,TEXT("XRNativeEyes")))BufferTest(true);
 #endif
@@ -389,7 +405,7 @@ void ALongqiXR::MountAfterFlight(){
  const FVector centre=dragon.Portable?dragon.Head-JadeField::DrawOrigin(dragon.Head):dragon.Head;
  FVector eye=centre+(riding?s.Eye:course.RotateVector(dragon.RiderEye()));
  if(dragon.CourtClear32&&eye.Z< -28.)dragon.CourtClear32(eye,1.5);
- const bool lunarLab=RuntimeTest&&SpawnPoint==24&&JadeField::Lunar()&&FParse::Param(FCommandLine::Get(),TEXT("XRLimb35"));
+ const bool lunarLab=RuntimeTest&&SpawnPoint==25&&JadeField::Lunar()&&FParse::Param(FCommandLine::Get(),TEXT("XRLimb35"));
  Seat->SetRelativeLocationAndRotation(eye*100.,lunarLab?FRotator(-54.,course.Yaw+82.,0.):course);
  if(Crown&&Crown->IsVisible())Crown->SetWorldLocationAndRotation((centre+(riding?s.Nose:FVector::ZeroVector))*100.,riding?s.Skull:course.Quaternion());
  if(riding&&Crown&&!HiddenSkull22.IsEmpty()&&Crown->IsVisible()){
@@ -625,15 +641,15 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
     if(!Buttons[Align]&&!Buttons[Home]&&!Buttons[Hold]&&!Buttons[Switch])AwaitRelease=false;
     else return;
  }
- if(Tap[Hold]||singleHigh||(Basic26&&Tap[Switch])||Intent.Menu||pc->WasInputKeyJustPressed(EKeys::P)){
-    if(Held&&Basic26&&Page!=0)ReturnPage27();
+ if(Tap[Hold]||singleHigh||(HornInput26&&Tap[Switch])||Intent.Menu||pc->WasInputKeyJustPressed(EKeys::P)){
+    if(Held&&HornInput26&&Page!=0)ReturnPage27();
     else SetHold(!Held);
     return;
  }
  if(Held){DoCabinInput(pc);return;}
  if((Tap[Home]&&!leftOnly&&(!Adapt||Filter.Source==Reins::ESource::Bar))||pc->WasInputKeyJustPressed(EKeys::Home)||(!Full&&pc->WasInputKeyJustPressed(EKeys::R))){BeginRun();return;}
  if(((Tap[Align]||(leftOnly&&Tap[Home]))&&!modifier)||pc->WasInputKeyJustPressed(EKeys::BackSpace))AlignEyes();
- if((!Basic26&&Tap[Switch]&&(!Adapt||Filter.Source==Reins::ESource::Bar))||pc->WasInputKeyJustPressed(EKeys::U)){
+ if((!HornInput26&&Tap[Switch]&&(!Adapt||Filter.Source==Reins::ESource::Bar))||pc->WasInputKeyJustPressed(EKeys::U)){
     TwoHand=!TwoHand;HasNeutral=Tracking;Neutral=LastTwist;Filter.Center();
     UE_LOG(LogTemp,Display,TEXT("XR_HORNS enabled=%d neutral=%.1f valid=%d"),TwoHand,Neutral,HasNeutral);
  }
@@ -671,7 +687,7 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
  c.Boost=Raw[Accelerate]>.93&&Raw[Decelerate]<.04;
  if(single){
     const double drive=Raw[leftOnly?Decelerate:Accelerate];
-    const bool skillKey=!Basic26&&(Buttons[leftOnly?Guide:Strike]||Buttons[leftOnly?Home:Align]);
+    const bool skillKey=(Buttons[leftOnly?Guide:Strike]||Buttons[leftOnly?Home:Align]);
     c.Slow=modifier&&!skillKey;
     c.Throttle=c.Slow?-1.:drive;
     c.Boost=drive>.927&&!modifier;
@@ -694,14 +710,14 @@ void ALongqiXR::FlightCommand(Eastern::FControls& c,double dt){
     if(!Empty&&Guided)GuidePortable(c,dt);
  }
  if(Spirit){
-    if(Basic26&&!Guided&&PairOwns26&&!PadsOnly27()&&Clasp26.Stage==Reins::EClasp26::Held&&Clasp26.Loose<=0.){
+    if(HornInput26&&!Guided&&PairOwns26&&!PadsOnly27()&&Clasp26.Stage==Reins::EClasp26::Held&&Clasp26.Loose<=0.){
        c.Grip27=true;c.Weave27=Clasp26.Weave.Energy;
        c.GripPace31=Leisure?0:uint8(GesturePace31);
        c.GripStart31=Clasp26.Grabbed;
     }
     Spirit->Rider=c;
-    if(Basic26){
-       // Keep the actual flight integrator, including momentum, boost and dive.
+    if(HornInput26&&PairOwns26){
+       // A bare grip is a flight command. Triggers and the stick still own pad skills.
        Spirit->VoxPressed=Spirit->RiderVox=Spirit->SlashPressed=Spirit->RiderSlash=Spirit->RiderStrike=false;
        return;
     }
@@ -826,6 +842,22 @@ void ALongqiXR::Tick(float seconds){
  if(restarting){BeginRun();AutoRepeat=false;}
  Eastern::FControls command;
  FlightCommand(command,dt);
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+ if(VisitProof&&!Background&&!Held&&CheckFrame>=96){
+    // Exercise consecutive long jumps on the same actor, crossing sea,
+    // mountains and orbit. Never enabled on an HMD or a normal launch.
+    constexpr int32 Sites[]={10,5,11,14,3,0,12,17,2,8,4,16,9,7,15,18,13,19,1,6};
+    const int32 step=(CheckFrame-96)/216;
+    const int32 offset=(CheckFrame-96)%216;
+    if(step<int32(UE_ARRAY_COUNT(Sites))){
+       if(offset==0)LoadRoute(TEXT("World"),Sites[step]);
+       if(offset==90){
+          UE_LOG(LogTemp,Display,TEXT("SPACE_VISIT index=%d stop=%d wet=%d reduced=%d height_m=%.2f f=%d"),
+             step,SpawnPoint,int(Under),int(Reduced),Spirit->Head.Z,CheckFrame);
+       }
+    }else VisitProof=false;
+ }
+#endif
  if(LoadRequested){ChangeRoute();return;}
  if(Empty)MoveIndicators();
 // Publish the authored skyline and the near cells behind the welcome
@@ -849,7 +881,7 @@ void ALongqiXR::Tick(float seconds){
        LastStrike=Spirit->Storm.Driving();
     }
  }
- if(Basic26)DrawGloves26(dt);
+ if(HornInput26)DrawGloves26(dt);
  if(!Held&&!Background)TraceSegment=restarting?FName(TEXT("Restart")):Segment;
  if(Checking&&Simulate&&ThrottleHz>=30&&ThrottleHz<=144){
     const double budget=1./ThrottleHz;
@@ -862,10 +894,9 @@ void ALongqiXR::Tick(float seconds){
 void ALongqiXR::Snap(int id){
  if(!WantCapture)return;
 #if WITH_EDITOR
- // The world may request a scenic frame before the film writer is attached.
- // Never enqueue this extra frame in front of a fixed-rate editor recording.
- if(Film||(Simulate&&FParse::Param(FCommandLine::Get(),TEXT("XRFilm"))&&
-    FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"))))return;
+ // StartPortable can request a still at frame zero before the video
+ // delegate has been registered. Only odd simulation frames go to film.
+ if(Film||(Simulate&&FParse::Param(FCommandLine::Get(),TEXT("XRFilm"))&&FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"))))return;
 #endif
  FString dir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("XRProof"));
  IFileManager::Get().MakeDirectory(*dir,true);
@@ -884,7 +915,7 @@ void ALongqiXR::Validate(double dt){
  };
  if(i==8){
     test(VerifyReins(),TEXT("reins_transfer_gaze_palm_left_right_horns"));
-    if(Basic26)test(CheckClasp26(),TEXT("palm_dual_horns_motion_only_26"));
+    if(HornInput26)test(CheckClasp26(),TEXT("palm_dual_horns_motion_only_26"));
     test(Inputs.Num()==ActionCount&&RiderMap&&RiderMap->GetMappings().Num()>=36,TEXT("input_map"));
     test(Lens->GetAttachParent()==Origin&&LeftHand->GetAttachParent()==Origin&&RightHand->GetAttachParent()==Origin&&Lens->bLockToHmd,TEXT("tracking_hierarchy"));
     test(FMath::IsNearlyZero(CommandTurn(3.8,0.))&&CommandTurn(25.,0.)==1.&&CommandTurn(-25.,0.)==-1.,TEXT("calibration_curve"));
@@ -1007,7 +1038,14 @@ void ALongqiXR::Validate(double dt){
        const bool visit=FParse::Param(FCommandLine::Get(),TEXT("XRVisit27"));
        const bool court=FParse::Param(FCommandLine::Get(),TEXT("XRCourtMenu32"));
        const bool moon33=FParse::Param(FCommandLine::Get(),TEXT("XRMoonMenu33"));
-       test(!MenuTestStart&&Atlas&&SpawnPoint==(moon33?19:court?18:visit?14:sites?10:2)&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
+       int wildlife=0;
+       FParse::Value(FCommandLine::Get(),TEXT("SpaceAnimal="),wildlife);
+       int expected=sites?(FParse::Param(FCommandLine::Get(),TEXT("XREstuaryTest"))?12:FParse::Param(FCommandLine::Get(),TEXT("XRForestTest"))?11:10):2;
+       if(visit)expected=15;
+       if(wildlife)expected=wildlife;
+       if(court)expected=19;
+       if(moon33)expected=20;
+       test(!MenuTestStart&&Atlas&&SpawnPoint==expected&&!Held&&(!sites||LowMotion22),TEXT("select_world_from_controller"));
 #if WITH_EDITOR
        if(moon33&&FParse::Param(FCommandLine::Get(),TEXT("XRMoonRide33"))){
           test(Scenery&&Scenery->Moon33&&Spirit&&JadeField::Lunar()&&!Under&&(Spirit->Head-CheckStart).Size()>200.,TEXT("moon33_free_flight"));
@@ -1067,7 +1105,9 @@ void ALongqiXR::EndPlay(const EEndPlayReason::Type reason){
  if(FilmHandle.IsValid())UGameViewportClient::OnScreenshotCaptured().Remove(FilmHandle);
  Film.Reset();
 #endif
+#if !PLATFORM_ANDROID
  BufferTest(false);
+#endif
  FCoreDelegates::VRHeadsetLost.RemoveAll(this);
  FCoreDelegates::VRHeadsetReconnected.RemoveAll(this);
  FCoreDelegates::VRHeadsetRemovedFromHead.RemoveAll(this);

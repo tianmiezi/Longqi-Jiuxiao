@@ -19,13 +19,18 @@ inline int Vertex(FBrush& g,int kind,V p,V n,int part,double u,double v,double s
  if(part>0&&part<=7&&part!=4)pigment=Blend(pigment,Paint(fin[kind]),.53+.4*v);
  if(part==9)pigment*=float(1.09-.67*v*v*v);
  if(part==8)pigment*=float(.52+.36*u);
- if(part==4)pigment=u*u+v*v<.48?Paint(0x010507):Paint(0xbd9755);
+ if(part==4){
+    const double r2=u*u+v*v;
+    pigment=r2<.48?Paint(0x010b14):r2<1.22?Paint(0xd59c46):Paint(0x654e38);
+    if(v>.28&&v<.69&&u>.04&&u<.574)pigment=Paint(0xade1ea);
+ }
  if((kind==3||kind==7||kind==4)&&part==0&&FMath::Abs(u)<.16)
     pigment=Blend(pigment,kind==4?Paint(0xe4b94a):Paint(0xcfe2db),.69);
  if(kind==6&&part==0&&FMath::Abs(u+.50)<.11&&(int(p.X*.015)&1))pigment=Paint(0x6dede7);
  const auto nn=n.GetSafeNormal();
  const double shade=.429+.44*FMath::Max(.0,nn.Z)+.54*FMath::Abs(nn.Y);
  const int i=g.V(p*.001,pigment*float(shade));
+ g.C[i].A=part==0?Garden::BodyBand26(kind,u):uint8(255);
  g.UV[i]=FVector2D(0.,FMath::Clamp(.497-p.X*.001,.002,1.16));
  return i;
 }
@@ -91,17 +96,17 @@ struct FColony {
     const V cream=FMath::Lerp(pigment,V(.976,.847,.733),.29);
     const V axis=(Up+Horizontal(phase)*.22).GetSafeNormal();
     const V knot=root+axis*(.24*h);
-    Stem(root-Up*(.09*h),knot,h*.124,h*.08,pigment*.31,pigment*.59);
+    Stem(root-Up*(.09*h),knot,h*.104,h*.073,pigment*.31,pigment*.59);
     for(int q=0;q<n;q++){
        const V arm=Horizontal(phase+q*2.4),across=Up^arm;
        V a=knot+(axis*R(.19,.42)+arm*R(.17,.39))*h;
        V tip=a+(axis*R(.215,.49)+arm*R(.081,.284)+across*R(-.142,.172))*h;
-       Stem(knot-axis*(h*.06),a,h*.077,h*.058,pigment*.54,pigment*.92);
-       Stem(a,tip,h*.064,h*.023,pigment,cream);
+       Stem(knot-axis*(h*.06),a,h*.058,h*.043,pigment*.54,pigment*.92);
+       Stem(a,tip,h*.048,h*.016,pigment,cream);
        for(int j=0;j<2;j++){
           V fork=FMath::Lerp(a,tip,.122+j*.30);
           V bud=fork+(axis*R(.087,.26)+across*((j?1.:-1.)*R(.099,.219))+arm*R(-.023,.132))*h;
-          Stem(fork,bud,.041*h,.019*h,pigment*.842,cream);
+          Stem(fork,bud,.031*h,.013*h,pigment*.842,cream);
           if(n>3||((q+j)%3==1)){
              const V stem=FMath::Lerp(fork,bud,.48);
              const V twig=stem+h*(axis*R(.126,.204)+arm*R(-.118,.169));

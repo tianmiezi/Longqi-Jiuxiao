@@ -1,0 +1,10 @@
+{
+  "apk": "Longqi-Space-1.0.24-arm64.apk",
+  "pak_sha256": "2a86c0cad422318fd7f61df9dd67facdda329c32b02f62bfd0c17be3691b6ed0",
+  "shader_map_bytes": 903946,
+  "shader_map_sha256": "98b8e4b0a262895d6623080cbbeb23f49b949c7b6cc0af8122599a66aa092def",
+  "FPICOCubemapPS": true,
+  "FDisplayMappingPixelShader": true,
+  "registered": true,
+  "apk_sha256": "a067251a02da7a86d567fecc2b4e24318192286fd96ba9a31662228c4e2e0271"
+}

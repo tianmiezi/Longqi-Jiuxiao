@@ -1,0 +1,33 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: Header,Microsoft YaHei,49,&H00E9F1F8,&H00000000,&H5023190A,&H5023190A,0,0,0,0,100,100,3,0,1,0.65,0,7,80,60,66,1
+Style: Caption,Microsoft YaHei,29,&H00C7D2C8,&H00000000,&H3023190A,&H5023190A,0,0,0,0,100,100,1,0,1,0.65,0,7,80,60,137,1
+Style: Source,Microsoft YaHei,23,&H2054B8E2,&H00000000,&H4023190A,&H5023190A,0,0,0,0,100,100,1,0,1,0.6,0,1,80,60,50,1
+[Events]
+Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
+Dialogue: 0,0:00:00.00,0:00:37.00,Source,,0,0,0,,龙御九霄    /    原模型动作研究    ·    Blender 离线回放
+Dialogue: 0,0:00:00.00,0:00:03.00,Header,,0,0,0,,{\fad(115,125)}01   抬首
+Dialogue: 0,0:00:00.00,0:00:03.00,Caption,,0,0,0,,{\fad(115,125)}头部锚点固定，前颈缓慢伸展
+Dialogue: 0,0:00:03.00,0:00:06.00,Header,,0,0,0,,{\fad(115,125)}02   贴地游走
+Dialogue: 0,0:00:03.00,0:00:06.00,Caption,,0,0,0,,{\fad(115,125)}身体沿水平方向交替弯曲
+Dialogue: 0,0:00:06.00,0:00:09.00,Header,,0,0,0,,{\fad(115,125)}03   侧绕
+Dialogue: 0,0:00:06.00,0:00:09.00,Caption,,0,0,0,,{\fad(115,125)}水平波与垂直波相差四分之一周期
+Dialogue: 0,0:00:09.00,0:00:12.00,Header,,0,0,0,,{\fad(115,125)}04   游泳
+Dialogue: 0,0:00:09.00,0:00:12.00,Caption,,0,0,0,,{\fad(115,125)}摆幅由躯干向尾端递增
+Dialogue: 0,0:00:12.00,0:00:15.00,Header,,0,0,0,,{\fad(115,125)}05   滑翔
+Dialogue: 0,0:00:12.00,0:00:15.00,Caption,,0,0,0,,{\fad(115,125)}垂直波频率约为水平波的两倍
+Dialogue: 0,0:00:15.00,0:00:19.00,Header,,0,0,0,,{\fad(115,125)}06   回首折返
+Dialogue: 0,0:00:15.00,0:00:19.00,Caption,,0,0,0,,{\fad(115,125)}前身完成转向，尾段仍在原路上
+Dialogue: 0,0:00:19.00,0:00:23.00,Header,,0,0,0,,{\fad(115,125)}07   纵向回旋
+Dialogue: 0,0:00:19.00,0:00:23.00,Caption,,0,0,0,,{\fad(115,125)}上仰后翻过最高点，从原轨迹一侧掠过
+Dialogue: 0,0:00:23.00,0:00:29.00,Header,,0,0,0,,{\fad(115,125)}08   盘身与起飞
+Dialogue: 0,0:00:23.00,0:00:29.00,Caption,,0,0,0,,{\fad(115,125)}从尾端收拢，沿着原有盘形逐段展开
+Dialogue: 0,0:00:29.00,0:00:33.00,Header,,0,0,0,,{\fad(115,125)}09   左右甩尾
+Dialogue: 0,0:00:29.00,0:00:33.00,Caption,,0,0,0,,{\fad(115,125)}腰部起势，弯曲依次传向尾梢
+Dialogue: 0,0:00:33.00,0:00:37.00,Header,,0,0,0,,{\fad(115,125)}10   入水与出水
+Dialogue: 0,0:00:33.00,0:00:37.00,Caption,,0,0,0,,{\fad(115,125)}每个关节按所在位置切换摆动方式

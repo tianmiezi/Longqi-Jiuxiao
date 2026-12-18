@@ -1,0 +1,155 @@
+// Shallow/mesophotic reefs. Static geometry stores irradiance from the
+// desktop profile in vertex colours. One opaque pass for every reef garden.
+float3 d=(P-Eye)*.01;
+float r=max(.01,length(d));
+float3 p=P*.01;
+[branch]if(Data.x<-.5){
+ float3 n=cross(ddx(d),ddy(d));
+ n*=rsqrt(max(1.e-11,dot(n,n)));
+ float diffuse=abs(dot(n,float3(.34,.706,.628)));
+ float flower=step(1.5,-Data.x);
+ float glow=pow(saturate(dot(d/r,float3(.34,.706,.628))),4.);
+ float sway=sin(dot(p.xy,float2(.128,.24))-1.94*T);
+ float3 light=float3(.36,.482,.671)+float3(1.07,.964,.708)*(.227+.55*diffuse+.194*Data.y+.21*glow+.034*sway);
+ float3 field=Base*lerp(light,float3(1.37,1.23,1.18),flower);
+ field=lerp(field,float3(.33,.465,.603),1.-exp2(-r*.00064));
+ return lerp(field,lerp(field*float3(.55,.87,.8),float3(.03,.176,.214),1.-exp2(-r*.029)),Zone.x);
+}
+float3 v=d/r;
+float zEye=Eye.z*.01;
+float deep=smoothstep(31.,126.,-zEye);
+float ca=smoothstep(-.28,.89,v.z);
+float3 fog=lerp(lerp(float3(.0017,.161,.214),float3(.069,.487,.578),ca),
+                 lerp(float3(.00047,.0081,.0271),float3(.006,.126,.224),ca),deep);
+// At this distance no individual polyp or moving highlight is resolvable.
+[branch]if(Zone.x>.997&&r>143.){
+ float3 part=exp2(-r*float3(.034,.0219,.0183)*(1.+.33*deep));
+ return lerp(fog,Base*float3(.9,1.13,1.12),part);
+}
+float fish=step(4.,Data.x);
+float mineral=1.-step(.092,Data.x);
+float coral=(1.-mineral)*(1.-step(.42,Data.x));
+float crab27=step(2.54,Data.x)*(1.-step(2.83,Data.x));
+float stalk=step(.49,Data.x)*(1.-step(2.95,Data.x))-crab27;
+float jelly=step(2.95,Data.x)*(1.-fish);
+float2 w=p.xy-p.z*float2(.597,-.342);
+float4 flow=Texture2DSample(W,WSampler,w*.057+T*float2(-.025,.014));
+float4 flux=Texture2DSample(W,WSampler,w*.026+T*float2(.007,-.011));
+float diffuse=.559+flow.a*1.116+.619*flux.a;
+float caustic=lerp(diffuse,.779+.143*flux.b,deep);
+float3 lit=Base*float3(.961,1.061,1.03)*caustic;
+float3 n=cross(ddx(d),ddy(d));n*=rsqrt(max(dot(n,n),1.e-11));
+n*=lerp(-1.,1.,step(.0,dot(n,-v)));
+float key=saturate(.13+.87*dot(n,float3(.316,.489,.813)));
+[branch]if(mineral>.5){
+ float2 uv=float2(.418*p.x+.686*p.y+.485*p.z,-.82*p.x+.378*p.y+.226*p.z);
+ float2 uvb=float2(.496*p.y+.866*p.x,.93*p.z-.311*p.y+.238*p.x);
+ float lod=clamp(log2(max(.1,r*.164)),.0,6.8);
+ float4 face=Texture2DSampleLevel(F,FSampler,uv*.136,lod);
+ float4 chips=Texture2DSampleLevel(F,FSampler,uvb*.356+.036*face.gb,lod+.94);
+ [branch]if(r<93.){
+   // Two geologic scales for the submerged talus; preserve silhouettes.
+   float4 shell=Texture2DSampleLevel(Marl,MarlSampler,uvb*.068+.027*chips.rg,lod+.39);
+   float4 pores=Texture2DSampleLevel(Sinter,SinterSampler,uv*.287+.018*face.rg,lod+1.12);
+   float fine=(1.-smoothstep(42.,93.,r))*(.72+.28*key);
+   // Coralline mats grow across the upward edges and avoid sheer faces.
+   // This is periodic terrain data. The atlas borders are inset per mip.
+   float2 patchUV=frac(uv*.226+.041*face.gb);
+   float2 patchAt=float2(.5,.5)+(.011+.978*patchUV)*float2(.25,.5);
+   float4 shellBed=float4(.69,.14,.23,.52);
+   [branch]if(r<45.){
+      float4 shellSample=Texture2DSampleLevel(Pigment,PigmentSampler,patchAt,min(lod+.51,3.26));
+      shellBed=lerp(shellSample,shellBed,smoothstep(30.,45.,r));
+   }
+   float mats=smoothstep(.45,.824,.43*pores.r+.37*chips.b+.22*face.r+.189*n.z);
+   float crustScale=saturate((shellBed.r-.321)*1.59);
+   float3 crustTint=lerp(float3(.306,.514,.216),float3(.658,.228,.136),
+                        smoothstep(.27,.86,face.g*.62+pores.b*.51+.14*shellBed.a));
+   float3 crustLight=crustTint*(.386+.74*crustScale)*(.467+.52*key)*caustic;
+   lit=lerp(lit,crustLight,fine*mats*.658*(1.-deep));
+   lit*=1.+fine*(.49*(shellBed.r-.728)-.181*shellBed.g);
+   lit*=1.+clamp(.75*(shell.r-.47)+.47*(pores.r-.53),-.35,.39)*fine;
+   lit+=float3(.024,.021,.012)*smoothstep(.46,.83,pores.r+shell.a*.17)*fine;
+ }
+ float groove=saturate(.231+1.49*face.r+.755*chips.g-.72*(1.-face.a));
+ float alga=smoothstep(.36,.81,.56*face.g+.37*chips.r+.27*abs(n.z));
+ float crust=smoothstep(.61,.933,.38*face.g+.47*chips.g+.285*face.r-.134*chips.r+.071*n.z);
+ float3 patina=lerp(float3(.765,.914,1.159),float3(.504,.932,.762),alga);
+ patina=lerp(patina,float3(1.136,.753,.612),crust*(1.-deep)*.746);
+ float stratum25=saturate(.48+.34*(face.r-.5)+.43*(chips.g-.36)+.36*(face.g-.54));
+ lit*=patina*(.649+.53*key)*(.454+.691*groove)*(.534+.483*chips.r+.287*face.g);
+ lit*=lerp(float3(.414,.679,.978),float3(.821,1.117,1.242),stratum25);
+ lit=lerp(lit,lit*float3(.589,1.057,1.259),deep);
+ lit+=float3(.027,.057,.061)*key*key*flow.a;
+ float moss27=smoothstep(.032,.074,Data.x)*smoothstep(.21,.67,alga+.38*chips.g);
+ lit=lerp(lit,Base*float3(.922,.89,.847)*(.46+.726*key)*(.42+.683*groove+.35*chips.g)*caustic,moss27);
+}
+[branch]if(coral>.5){
+ // Wavelength-selective adaptation restores colour at arm's length.
+ float2 localPolyp=float2(.938*p.x-.31*p.y+.23*p.z,.885*p.z+.421*p.y+.102*p.x);
+ float2 polypUV=frac(localPolyp*.43);
+ float2 at=float2(.25,.5)+(.013+.974*polypUV)*float2(.25,.5);
+ float4 bud=Texture2DSampleLevel(Pigment,PigmentSampler,at,clamp(log2(max(.1,r*.333)),.0,3.45));
+ float pores=saturate(.89*bud.r-.33*bud.g);
+ float pearl=.14*pow(saturate(1.+dot(n,v)),3.);
+ float lightPetal=saturate(.61*key+.283*(1.-bud.b)+.163*bud.a);
+ lit*=float3(1.193,.911,1.045)*(.377+.519*lightPetal+.55*pores);
+ lit+=float3(.612,.643,.532)*(pearl+.107*bud.b*lightPetal)*sqrt(saturate(Base));
+}
+[branch]if(crab27>.5){
+ float polish=pow(saturate(dot(n,normalize(float3(.31,.496,.89)-v))),22.);
+ lit=Base*float3(.886,.853,.773)*(.516+.64*key)*caustic+.25*polish*float3(1.,.88,.611);
+}
+// The spare alpha byte records (body type + latitude), leaving UV1
+// intact for the vertex animation. The same pigment follows each fish when
+// it banks and swims away. No screen-space noise or additional draw calls.
+[branch]if(fish>.5&&BodyBand<.923&&r<38.){
+    float a=BodyBand*255.;
+    float kind=floor(a/26.);
+    float2 body=float2(frac(Data.y*.25)*4./.842,(a-kind*26.-2.)/22.);
+    float2 tile=float2(frac(kind*.25),floor(kind*.25)*.25);
+    float2 local=(float2(8.5,8.5)+saturate(body)*float2(495.,239.))/float2(2048.,1024.);
+    float lod=clamp(log2(max(1.,.304*r)),.0,3.12);
+    float4 colour=Texture2DSampleLevel(Pigment,PigmentSampler,tile+local,lod);
+    float belly=smoothstep(.12,.79,body.y);
+    float cover=1.-smoothstep(18.,38.,r);
+    float3 lightBody=colour.rgb*(.396+.34*key+.19*belly+.13*flow.b)*caustic;
+    float pearl=pow(saturate(dot(n,normalize(float3(.337,.691,.647)-.91*v))),16.);
+    lightBody+=float3(.581,.903,1.21)*(.31*pearl+.066*key)*colour.a;
+    lit=lerp(lit,lightBody,cover*.94);
+}
+// Preserve the silhouettes of the bait schools against the blue shelf.
+float rimFish=1.-saturate(abs(dot(n,v)));
+lit*=lerp(1.,1.24+.28*key,fish);
+lit+=fish*float3(.098,.154,.17)*rimFish*rimFish*(.36+.69*flow.b)*saturate(Base.g*2.33);
+lit+=fish*float3(.036,.082,.081)*pow(saturate(Base.g*1.63),6.)*flow.b;
+lit=lerp(lit,lerp(dot(lit,float3(.233,.646,.121)).xxx,lit,1.147),coral);
+lit*=1.+.18*coral+.11*stalk;
+lit*=lerp(float3(1.,1.,1.),float3(.813,1.177,.93),stalk);
+lit*=lerp(float3(1.,1.,1.),float3(.662,.859,1.039),deep);
+[branch]if(jelly>.5){
+ float rim=pow(saturate(1.+dot(n,v)),2.17);
+ float glow=.178+.112*rim+.156*exp2(-15.*abs(Data.y-1.69));
+ lit=lerp(fog,float3(.341,.816,.93)+.54*Base,.076+glow+.25*rim);
+}
+[branch]if(fish<.5 && jelly<.5){
+ float3 atollLight=1.;
+ float atollRange=r;
+ /* Atoll */
+ float roofLight=smoothstep(-.12,.78,n.z);
+ float weighted=roofLight*(.52+.48*key);
+ float3 sandBounce=float3(.041,.071,.058)*mineral*saturate(.91*key+.51*weighted);
+ float3 stone=lit*lerp(float3(.967,1.219,1.024),float3(1.244,1.173,.923),weighted);
+ stone=stone*(1.128+.38*weighted)+sandBounce;
+ lit=lerp(lit,stone,mineral*(1.-deep));
+ lit*=lerp(atollLight,lerp(float3(.781,.886,.889),float3(1.161,1.173,1.148),key),
+           .81*coral+.36*stalk);
+}
+float3 absorption=exp2(-r*float3(.034,.0219,.0183)*(1.+.33*deep));
+float3 wet=lerp(fog,lit,absorption);
+float rays=saturate(dot(v,float3(.291,.485,.825)));
+wet+=float3(.013,.052,.071)*rays*rays*rays*rays*(1.-absorption)*(1.-deep);
+float stage=lerp(32.*(1.-smoothstep(-490.,1020.,p.x)),p.z>2800.?3336.:p.z>289.?540.:0.,Region.x);
+float path=r*saturate((stage-p.z)/max(.31,-d.z));
+float3 shelf=lerp(float3(.009,.109,.118),lit,exp2(-float3(.011,.0059,.00483)*path));
+return lerp(shelf,wet,Zone.x);

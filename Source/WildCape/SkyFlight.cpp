@@ -49,8 +49,15 @@ void FCloudDragon::FlyPath(const FControls& c,double pitch,double limit,double d
     const double through23=Ease01((h-3070.)/3480.);
     const double free23=Ease01((h-10200.)/7950.);
     const double reach23=1.-Ease01((h-110000.)/42000.);
-    const double climbScale=Ride.Enabled&&!Storm.Busy()?
+    double climbScale=Ride.Enabled&&!Storm.Busy()?
         1.+through23*reach23*FMath::Lerp(Ride.Guided22?-.33:-.20,Ride.Guided22?.043:.025,free23):1.;
+#if WITH_EDITOR
+    if(Cape::MatchFlight104()){
+       const double layer22=Ease01((h-3460.)/4450.)*(1.-Ease01((h-102000.)/49000.));
+       const double pacing22=Ride.Enabled&&!Storm.Busy()?(Ride.Guided22?.577:.339):0.;
+       climbScale=1.-layer22*pacing22;
+    }
+#endif
     const double airspeed=FMath::Lerp(Speed,AirSpeed(h,Speed),upperLift)*climbScale;
     FVector wish=nose*airspeed;
     if(JadeField::Lunar()){

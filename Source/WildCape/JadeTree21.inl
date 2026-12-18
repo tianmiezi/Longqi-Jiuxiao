@@ -44,6 +44,34 @@ void Instance(FBrush& b,const FVector& p,double h,int k,double sun,double spin,F
     const auto& c=n.Light;
     b.C[first+i]=FColor(uint8(FMath::Min(255,(gain*c.R)>>8)),uint8(FMath::Min(255,(gain*c.G)>>8)),uint8(FMath::Min(255,(gain*c.B)>>8)),255);
  }
+ // On tall foreground trees, connect shallow root flares to the
+ // existing trunk. Surface coordinates use the same negative U bark
+ // family. Use no new random numbers so the far and near stands agree.
+ if(h>11.8&&k!=4&&k!=6&&b.Map){
+    const FVector centre=(b.P[first]+b.P[first+1]+b.P[first+2]+b.P[first+3]+b.P[first+4])*.002;
+    const FVector foot(centre.X,centre.Y,p.Z);
+    const auto trunk=b.C[first+6].ReinterpretAsLinear();
+    const FVector up=FVector::UpVector*h;
+    for(int j=0;j<4;j++){
+       const double yaw=spin+1.570796327*j+.215*FMath::Sin(2.43*j+spin);
+       const FVector dir(FMath::Cos(yaw),FMath::Sin(yaw),0.);
+       const FVector side=FVector(-dir.Y,dir.X,0.)*(.013*h);
+       const double len=(.087+.024*FMath::Sin(spin*3.+1.88*j))*h;
+       const FVector tip=foot+len*dir;
+       const double z=FMath::Clamp(double(JadeField::Bed(tip.X,tip.Y))-p.Z,-.049*h,.04*h);
+       const FVector toe=tip+FVector::UpVector*(z-.018*h);
+       auto vertex=[&](FVector q,float l,double u,double v){
+          const int id=b.V(q,trunk*l);b.UV[id]={u,v};return id;
+       };
+       const int a=vertex(p+up*.105,1.f,-1.46,.73);
+       vertex(foot+dir*(h*.036)+up*.036,1.37f,-1.46,.32);
+       vertex(foot+side+dir*(h*.033)-up*.022,.49f,-1.25,.0);
+       vertex(foot-side+dir*(h*.033)-up*.022,.60f,-1.68,.0);
+       vertex(toe,.68f,-1.46,-.38);
+       b.Tri(a,a+1,a+2);b.Tri(a,a+3,a+1);
+       b.Tri(a+1,a+4,a+2);b.Tri(a+1,a+3,a+4);
+    }
+ }
  const int at=b.I.AddUninitialized(mesh.Index.Num());
  for(int i=0;i<mesh.Index.Num();i++)b.I[at+i]=first+mesh.Index[i];
 }

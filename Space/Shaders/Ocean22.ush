@@ -1,0 +1,212 @@
+// Open sea. Deep glints and weather are resolved before the surf branch.
+// The crest atlas is sampled only where a breaker is resolvable by the eye.
+float3 p=.01*P;
+float3 diff=.01*(Eye-P);
+float dist=max(.01,length(diff));
+[branch]if(Zone.x>.996 && dist>307.)return float4(0.,0.,0.,0.);
+float3 v=diff/dist;
+float3 l=normalize(Sun);
+float2 q=p.xy;
+float sea=1.;
+float mip=clamp(log2(max(1.,dist*.0056)),0.,7.);
+// Some inland reservoirs have a floor below the sea. They have their
+// own water plane. Keep the ocean out on both sides of the surface.
+float4 shelfInfo=0.;
+[branch]if(Region.x>.5&&dist<8800.&&Eye.z<250000.){
+ float2 mapAt=q/float2(64000.,48000.)+.5;
+ float maskFade=1.-smoothstep(5300.,8800.,dist);
+ shelfInfo=Texture2DSampleLevel(PoolMap,PoolMapSampler,clamp(mapAt,.001,.999),max(0.,mip-3.6))*maskFade;
+ [branch]if(shelfInfo.a>.486&&Eye.z<75800.)return float4(0.,0.,0.,0.);
+}
+float lee=shelfInfo.g;
+float shoals=smoothstep(.222,.852,shelfInfo.r);
+float shelter=lee*shoals;
+// The submerged side has no sky reflection or incident wind field.
+float3 gold=float3(1.,.89,.696);
+[branch]if(Zone.x>.996){
+float2 drift=float2(-.023,.018)*T;
+float4 swell=Texture2DSampleLevel(Wave,WaveSampler,q*.0091+.38*drift,min(7.,mip+.79));
+float2 q2=float2(.024*q.x+.042*q.y,.042*q.x-.024*q.y);
+float4 chop=Texture2DSampleLevel(Wave,WaveSampler,q2-drift+.041*swell.xy,clamp(log2(max(.5,dist*.054)),0.,7.));
+float2 ripple=(swell.rg-.5)*.214+(chop.rg-.5)*.258;
+
+ float up=saturate(-v.z-dot(v.xy,ripple));
+ float snell=smoothstep(.59,.727,up);
+ float3 beam=normalize(float3(l.xy*.742,sqrt(max(.0,1.-dot(l.xy,l.xy)*.55))));
+ float3 radiance=lerp(float3(.003,.196,.249),float3(.31,.703,.816),snell);
+ radiance+=gold*pow(saturate(dot(-v,beam)-.176*ripple.x),86.);
+ radiance*=.73+.421*chop.b+.258*swell.a;
+ float down25=smoothstep(25.,127.,-.01*Eye.z);
+ radiance=lerp(radiance,float3(.005,.091,.167)+radiance*.137,down25);
+ return float4(radiance,(.204+.761*up)*(1.-smoothstep(78.,307.,dist))*(1.-.56*down25));
+}
+float2 swellUV=q/1536.+float2(-.00285,.00176)*T;
+float4 wind=Texture2DSampleLevel(WindSea,WindSeaSampler,swellUV,mip);
+float2 uv=.5+q/196608.+T*float2(-.000076,.000027);
+float4 shade=Texture2DSampleLevel(Mantle,MantleSampler,uv+.0248*l.xy/max(.21,l.z),max(.41,mip-3.));
+float sunThrough=1.-.392*smoothstep(.16,.84,shade.r+.13*shade.a);
+float3 skyLine=lerp(float3(.394,.562,.721),float3(.115,.261,.459),Zone.z);
+float3 ocean=lerp(float3(.0019,.0134,.052),float3(.003,.084,.154),saturate(.463*wind.g+.689*wind.b));
+float fade=1.-smoothstep(19700.,55300.,dist);
+float coarse=smoothstep(772.-146.*Budget.x,1904.-386.*Budget.x,dist);
+float2 stream=float2(.892*q.x+.452*q.y,-.452*q.x+.892*q.y);
+float2 windShift=float2(.389,.217)*T;
+float4 streak=Texture2DSampleLevel(Wave,WaveSampler,(stream-windShift)*float2(.00183,.00651)+wind.ba*.052,mip);
+float2 reach=streak.rg-.5;
+// Under the near wave footprint the coarse weight is exactly zero.
+// The shore pass may still increase it at altitude. In that case both are needed.
+float3 broad=0.;
+[branch]if(coarse>0.||(Region.x>.5&&Eye.z>25800.&&Zone.x<.991)){
+ float3 wideN=normalize(float3((wind.rg-.5)*-.171+reach*.075,1.));
+ float skyGlint=saturate(dot(l,reflect(-v,wideN)));
+ float grazing=1.-abs(v.z);
+
+ broad=lerp(ocean*sunThrough,skyLine,.028+.694*grazing*grazing*grazing*grazing);
+ broad+=gold*(.521*pow(skyGlint,94.)+.069*pow(skyGlint,21.))*sunThrough;
+ float gale=smoothstep(.43,.92,.59*streak.b+.75*wind.a);
+ broad+=float3(.033,.064,.071)*gale*sunThrough*(.36+.64*streak.g);
+ broad=lerp(broad,skyLine,1.-exp2(-max(.0,dist-555.)*.000055));
+}
+// The same coverage fades in over both resolve paths. Never branch
+// from a fully lit wave pixel directly to a dry chart pixel at 1204 m.
+[branch]if(Region.x>.5&&Eye.z>25800.&&Zone.x<.991){
+   float2 shoreXY27=p.xy;
+   float range27=dist;
+   float illum27=sunThrough;
+   /* STRAND27 */
+   float transfer27=amount27*smoothstep(-337.,-125.,line27);
+   broad=lerp(broad,strand27,transfer27);
+   coarse=lerp(coarse,1.,transfer27);
+}
+[branch]if(coarse>.999&&Zone.x<.99)return float4(broad,fade);
+float2 drift=float2(-.023,.018)*T;
+float4 swell=Texture2DSampleLevel(Wave,WaveSampler,q*.0091+.38*drift,min(7.,mip+.79));
+float2 q2=float2(.024*q.x+.042*q.y,.042*q.x-.024*q.y);
+float4 chop=Texture2DSampleLevel(Wave,WaveSampler,q2-drift+.041*swell.xy,clamp(log2(max(.5,dist*.054)),0.,7.));
+float2 ripple=(swell.rg-.5)*.214+(chop.rg-.5)*.258;
+float2 chart=lerp((q-float2(1024.,0.))/32768.,q/float2(64000.,48000.),Region.x);
+float2 bath=clamp(chart+.5,.001,.999);
+float4 geo=Region.x>.5?Texture2DSampleLevel(Orogen,OrogenSampler,bath,max(.0,mip-3.1)):Texture2DSampleLevel(Littoral,LittoralSampler,bath,max(.0,mip-3.1));
+float shore=1.-smoothstep(.406,.493,max(abs(chart.x),abs(chart.y)));
+float clearness=shore*geo.b*geo.b;
+ocean=lerp(ocean,float3(.009,.263,.287)*(.62+.43*geo.a),clearness);
+float2 s=q+float2(4.19,-2.78)*sin(dot(q,float2(.018,.027))-.203*T)
+         +float2(2.87,3.76)*sin(dot(q,float2(-.041,.019))-.294*T+.61);
+float crossWave=sin(dot(s,float2(.028,.014))-.124*T);
+float a=dot(s,float2(.231,.094))-.98*T+sea*1.62*crossWave;
+float b=dot(s,float2(-.069,.378))-1.48*T+1.98-sea*1.23*crossWave;
+float c=dot(s,float2(.061,.044))-.596*T+.716*crossWave;
+float d=dot(s,float2(.029,-.021))-.435*T+.91;
+float e=dot(s,float2(-.127,.075))-.73*T+1.841;
+float f=dot(s,float2(.044,-.117))-.639*T-1.63;
+
+float2 slope=.515*float2(.231,.094)*(cos(a)+.384*cos(2.*a+.23))+.246*float2(-.069,.378)*cos(b);
+slope+=.82*float2(.061,.044)*cos(c)+.59*float2(.029,-.021)*cos(d);
+slope+=.37*float2(-.127,.075)*cos(e)+.29*float2(.044,-.117)*cos(f);
+float4 foam=float4(.5,.5,0.,0.);
+[branch]if(dist<572.-174.*Budget.x){
+ float t=frac(T*.09375)*64.;
+ float i=floor(t),j=frac((i+1.)/64.)*64.;
+ float2 off=(frac((q+6.*(wind.xy-.5))/128.)*504.+4.)/4096.;
+ float2 k=off+.125*float2(i-8.*floor(i*.125),floor(i*.125));
+ float2 k2=off+.125*float2(j-8.*floor(j*.125),floor(j*.125));
+ foam=lerp(Texture2DSampleLevel(Combers,CombersSampler,k,min(2.14,mip)),Texture2DSampleLevel(Combers,CombersSampler,k2,min(2.14,mip)),frac(t));
+ foam=lerp(foam,float4(.5,.5,0.,0.),smoothstep(260.-76.*Budget.x,572.-174.*Budget.x,dist));
+}
+float detail22=1.-smoothstep(62.,612.,dist);
+float2 decor=Texture2DSampleLevel(Wave,WaveSampler,float2(.63*q.x+.78*q.y,.78*q.x-.63*q.y)*.014+T*float2(.017,-.012),min(7.,.61+mip)).rg-.5;
+float2 grad=ripple+.089*reach+.219*decor+(.41+.29*detail22)*slope+.274*(foam.rg-.5)+.106*(wind.rg-.5);
+// Ripple roughness falls off with projected pixel size. Aligned energy
+// survives at the horizon without sparkling separately in the two eyes.
+float localSea=1.-smoothstep(62.,249.,dist);
+float4 comb=Texture2DSampleLevel(Wave,WaveSampler,stream*float2(.071,.19)-float2(.036,.077)*T+streak.xy*.177,clamp(log2(max(1.,dist*.192)),0.,8.));
+grad+=localSea*.126*(comb.rg-.5);
+float wake=.0;
+[branch]if(dist<76.){
+ float4 grain=Texture2DSampleLevel(Wave,WaveSampler,q*.163+1.33*drift+.018*chop.rg,clamp(log2(max(1.,.268*dist)),0.,7.));
+ grad+=.11*(grain.rg-.5)*(1.-smoothstep(19.,76.,dist));
+ float2 rel=q-Keel.xy,side=float2(-Course.y,Course.x);
+ float aft=3.85-dot(rel,Course.xy);
+ float swerve=dot(rel,side);
+ float arm=abs(swerve)-.73-.391*max(.0,aft);
+ float pulse=Keel.z*smoothstep(.035,2.54,aft)*(1.-smoothstep(8.,26.,aft))*exp2(-1.76*arm*arm/(.484+.137*max(.0,aft)));
+ grad+=pulse*side*sign(swerve)*.127*cos(arm*4.17-aft*.58+T*2.1);
+ wake=pulse*.52*smoothstep(.338,.935,.69*chop.b+.501*swell.b);
+}
+grad*=1.-.58*shelter;
+float3 n=normalize(float3(-grad,1.));
+float3 refl=reflect(-v,n);
+float m=1.-saturate(abs(dot(n,v))+.057*(1.-detail22));
+float fres=.025+.926*m*m*m*(.34+.66*m*m);
+float align=saturate(dot(refl,l));
+float spec=(pow(align,lerp(128.,642.,detail22))*(.94+1.79*detail22)+pow(align,47.)*.147)*sunThrough;
+float4 weather=Texture2DSampleLevel(Mantle,MantleSampler,uv+refl.xy*.02477/max(.061,refl.z),3.52);
+float3 sky=lerp(skyLine,float3(.024,.109,.298),smoothstep(.005,.527,refl.z));
+sky=lerp(sky,float3(.136,.224,.327)+weather.g*float3(.796,.788,.783),weather.r*.74*smoothstep(.012,.295,refl.z));
+float3 spaceRay=refl;
+float3 spaceSky=sky;
+float spaceMirror=shore*Region.x*smoothstep(.036,.116,fres),spaceGlint=1.,spaceIce=0.;
+/* Sounding */
+sky=spaceSky;
+spec*=spaceGlint;
+float shoreSun=smoothstep(.07,.94,dot(float3(-n.xy,n.z),l));
+float grazingCrest=saturate(.53+.275*sin(a)+.144*sin(b)+.281*sin(c)+.125*sin(f));
+float3 scatter=float3(.002,.108,.122)*grazingCrest*grazingCrest*shoreSun*(.54+.46*chop.b);
+float3 body=ocean*sunThrough*(.74+.42*swell.g)+scatter*sunThrough;
+float crest=smoothstep(.433,.873,.723*foam.b+.66*foam.a+.041*wind.a);
+float tips=smoothstep(.281,.777,.437*swell.a+.681*chop.b);
+float surf=shore*smoothstep(.769,.973,geo.b)*smoothstep(.352,.798,.76*wind.a+.651*foam.a+.104*swell.b);
+// PC Breakwater adapted for ES 3.1. The same wave phases displace
+// the grid and compress foam. Old bubbles trail the breaking crest.
+float pressure=.31*sin(a)+.162*sin(b)+.187*sin(c)+.082*sin(e)+.13*sin(2.*a+.23);
+float ridgeSignal=.15+pressure+.177*(wind.b-.5)+.177*(chop.g-.5)+.17*(streak.r-.5);
+float tip=smoothstep(.534,.865,ridgeSignal+.15*foam.a);
+float torn=smoothstep(.21,.85,.68*comb.b+.46*chop.b+.51*streak.b-.206);
+float trail=smoothstep(.53,.964,ridgeSignal+.138*cos(a))*smoothstep(.327,.86,.6*chop.g+.71*comb.a);
+float ribbons=smoothstep(.54,.91,.47*foam.a+.57*streak.a+.19*swell.b);
+float breaking=(.45+.535*torn)*tip+.572*trail*torn+.31*ribbons;
+float white=saturate(wake+.77*crest*(.321+.679*tips)+.69*surf+breaking*(.29+.71*detail22));
+// Less wind fetch in sheltered pools. The same near-shore mask
+// controls both the crest breakup and broad shoal scattering.
+float inner=shoals*(.48+.52*saturate(v.z));
+float spindrift=smoothstep(.26,.82,.41*comb.a+.43*streak.b+.27*swell.a);
+white=min(1.,wake+max(.0,white-wake)*(.947-.718*shelter)*(.6+.53*spindrift)
+      +.77*tip*shoals*(1.-lee)*(.49+.51*torn));
+// Low, windward shelves make waves break in long lines. Phase, wind
+// and resolved bubble texture are reused across the crest and trough.
+float windShelf=smoothstep(.167,.526,shelfInfo.r)*(1.-smoothstep(.02,.71,lee));
+// Outside both shallow masks the contribution is identically zero.
+[branch]if(windShelf>0.||inner>0.){
+ float lace=saturate(.241+.402*torn+.315*spindrift+.342*comb.b+.156*chop.g);
+ float rollers=.52*sin(a)+.205*sin(b)+.17*sin(c)+.22*cos(a+.617*crossWave);
+ float surge=smoothstep(.077,.616,rollers+.146*(swell.a-.5)+.156*(streak.g-.5));
+ float wash=smoothstep(.012,.552,rollers-.32*cos(a))*smoothstep(.11,.81,comb.b+.64*streak.a-.21);
+ float cap=windShelf*(.317+.683*detail22)*saturate(surge*(.38+.7*lace)+.44*wash*lace);
+ white=saturate(white+cap*(1.-white));
+ float3 shoalLight=lerp(float3(.012,.293,.288),float3(.144,.537,.381),shelfInfo.b)*(.729+.471*chop.g)*sunThrough;
+ body=lerp(body,shoalLight,.813*inner);
+ body+=windShelf*float3(.007,.11,.096)*(.53+.47*chop.g)*sunThrough;
+}
+float3 rgb=lerp(body,sky,fres)+spec*gold;
+rgb+=gold*(.055*pow(align,19.)+.051*pow(align,72.))*sunThrough;
+rgb*=lerp(.93,1.063,smoothstep(-.25,.53,pressure));
+rgb=lerp(rgb,lerp(float3(.516,.745,.807),float3(.943,.962,.914),torn)*(.29+.71*sunThrough),white);
+float reveal23=smoothstep(.19,.843,abs(dot(v,n)))*(1.-smoothstep(256.,694.,dist));
+float alpha=saturate(.228+.162*(1.-clearness)+.683*smoothstep(148.,631.,dist)+fres+.811*white+spec*.48-.156*reveal23);
+// Orogen red stores signed sqrt of relative height. Only let the real
+// bottom contribute in shallow water. At grazing angles or over deep
+// ocean a translucent surface otherwise shows the straight boundary
+// between seabed patches and the sky that is behind them.
+float sounding=saturate(1.-2.*geo.r);
+float metres=680.*sounding*sounding;
+float optical=metres*(1.52-.53*saturate(v.z));
+float coverage=max(metres,115.*(1.-shelfInfo.r));
+float clearWindow=1.-smoothstep(16.,62.,optical);
+float sandRay=(1.-smoothstep(44.,84.,coverage))*smoothstep(.15,.42,v.z);
+clearWindow=max(clearWindow,sandRay*(.828+.172*shelter));
+alpha=max(.103+.087*saturate(.4+pressure)*inner,alpha-.115*inner*(1.-white)*reveal23);
+clearWindow*=1.-smoothstep(67.,258.,dist);
+clearWindow*=smoothstep(.08,.31,v.z);
+float seaAtlas=saturate(Region.x);
+alpha=lerp(alpha,1.-(1.-alpha)*clearWindow,seaAtlas);
+return float4(lerp(lerp(rgb,float3(.033,.236,.311),Zone.x),broad,coarse),lerp(alpha,fade,coarse));

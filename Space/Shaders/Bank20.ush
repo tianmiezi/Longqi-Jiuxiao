@@ -1,0 +1,59 @@
+{
+ // Curved, continuously advected air, in km. Both coast and planet
+ // render the same cells. h=6.72 km is the optical centre of the deck.
+ float h20=FrameKm.x;
+ float dz20=6.72-h20;
+ float O20=6380.+h20;
+ float b20=O20*rd20.z;
+ float c20=-dz20*(12760.+h20+6.72);
+ float d20=b20*b20-c20;
+ float slope20=rd20.z;
+ // Leave a window for rays that will traverse real cloud, including
+ // near-vertical rays. Only distant coverage is composited from the vault.
+ float blend20=(1.-smoothstep(3.2,6.6,h20))*smoothstep(.013,.154,slope20)+smoothstep(6.76,10.84,h20)*smoothstep(.007,.146,-slope20);
+ [branch]if(d20>.0&&blend20>.001){
+    float chord20=c20/max(.0001,abs(b20)+sqrt(d20));
+    float t20=abs(chord20);
+    float traced25=smoothstep(.96,1.78,h20)*(1.-smoothstep(17.6,26.2,h20));
+    [branch]if(traced25<.9999||t20>14.4){
+    float2 home20=camera20+rd20.xy*t20;
+    float2 uv20=home20/196.608+.5+T*float2(-.000076,.000027);
+    float lod20=clamp(log2(max(1.,t20*.032/max(.26,abs(slope20)))),.0,6.);
+    float4 flow20=Texture2DSampleLevel(Mantle,MantleSampler,uv20,lod20);
+    float2 tuftUV20=uv20*6.81+.021*flow20.gb+T*float2(-.000123,.000187);
+    float4 tuft20=Texture2DSampleLevel(Cloud,CloudSampler,tuftUV20,lod20+.74);
+    float cover20=saturate(1.12*flow20.r+.147*flow20.a+.368*(tuft20.r-.452));
+    float highCover=smoothstep(6.8,10.8,h20)*(1.-smoothstep(43.,96.,h20));
+    cover20=lerp(cover20,smoothstep(.087,.802,cover20)*.93,highCover*.75);
+    float relief20=saturate(.873*flow20.g+.183*flow20.b+.253*(tuft20.g-.412));
+    // A distant optical integral is derived from the very same 64-slice field.
+    // The full volume takes over before the eye approaches a cloud base.
+    float footprint23=length(home20);
+    float volume23=smoothstep(.96,1.78,h20)*(1.-smoothstep(17.6,26.2,h20));
+    float near20=(1.-smoothstep(32.,62.,footprint23))*(1.-smoothstep(46.,91.,h20));
+    float travel23=volume23*(1.-smoothstep(14.4,27.,t20));
+    [branch]if(near20>.001){
+       float2 st20=home20/50.4+.5+T*float2(-.00028175,.00010516);
+       float4 knot20=Texture2DSampleLevel(Optics,OpticsSampler,st20,lod20);
+       float roof20=knot20.a/max(.066,knot20.r)*14.08+1.32;
+       float shift20=clamp((roof20-6.72)/(sign(slope20)*max(.19,abs(slope20))),-5.1,5.1);
+       float4 reliefTop20=Texture2DSampleLevel(Optics,OpticsSampler,st20+rd20.xy*(shift20/50.4),lod20);
+       float4 light20=lerp(knot20,reliefTop20,.3*smoothstep(7.,13.,h20));
+       float coverage=saturate(light20.r*(1.07+.22*tuft20.g)+.135*(tuft20.r-.48));
+       cover20=lerp(cover20,coverage,near20);
+       float opticalLight=lerp(light20.b,light20.g,step(6.72,h20))/max(.041,light20.r);
+       relief20=lerp(relief20,saturate(.077+1.17*opticalLight+.18*(tuft20.g-.48)),near20);
+    }
+    cover20*=1.-travel23;
+    float frontLight20=saturate(.127+.65*flow20.g+.21*flow20.b+.31*tuft20.g);
+    float ledges20=smoothstep(.078,.71,relief20)*.19+.81*relief20;
+    float3 bank20=lerp(float3(.065,.113,.226),float3(1.01,.989,.956),saturate(ledges20+.19*(frontLight20-.48)));
+    bank20*=.91+.16*tuft20.r;
+    bank20+=float3(.176,.163,.157)*pow(saturate(dot(rd20,L20)),10.);
+    float haze20=(1.-exp2(-.026*min(t20,136.)))*(1.-smoothstep(7.,22.,h20));
+    bank20=lerp(bank20,float3(.386,.543,.781),haze20*.67);
+    surface20=lerp(surface20,bank20,blend20*cover20);
+ }
+ }
+ // High detached cells and low fractus are part of the shared density volume.
+}

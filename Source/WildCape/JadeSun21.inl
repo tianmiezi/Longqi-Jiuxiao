@@ -1,12 +1,8 @@
 // Only terrain workers see the tree list. Store tree shadow transmittance
 // on existing ground vertices. No shadow map, decals or extra material pass.
-void ReceiveForest21(FJadeChunk& cell,FIntPoint key,int n){
+void CastForest23(FJadeChunk& cell,FIntPoint key,int n,const TArray<FVector4f>& trees){
  auto& soil=cell.Soil;
- if(!cell.Crowns||soil.P.Num()<(n+1)*(n+1))return;
- TArray<FVector4f> trees;
- trees.Reserve(cell.Crowns);
- cell.Flora=FBrush();cell.Crowns=0;
- PlantCell(cell,key,false,false,&trees,0,false,false,false);
+ if(trees.IsEmpty()||soil.P.Num()<(n+1)*(n+1)||soil.UV.Num()!=soil.P.Num())return;
  const double factor=double(n)/CellSize;
  const FVector direction=SunVector();
  const FVector side=SafeUnit(direction*FVector(1.,1.,0.));
@@ -33,9 +29,18 @@ void ReceiveForest21(FJadeChunk& cell,FIntPoint key,int n){
     const int type=int(t.W*.01);
     const double h=t.W-100.*type;
     const bool needle=type==2||type==5;
-    stamp(t.X,t.Y,FMath::Max(4.2,h*.179),FMath::Max(5.,h*.25),.76,false);
+    stamp(t.X,t.Y,FMath::Max(4.7,h*.212),FMath::Max(5.6,h*.302),.892,false);
     const double along=h*.604/direction.Z;
-    stamp(t.X-direction.X*along,t.Y-direction.Y*along,(needle?.257:.386)*h,(needle?.48:.545)*h,.81,true);
+    stamp(t.X-direction.X*along,t.Y-direction.Y*along,(needle?.293:.426)*h,(needle?.49:.567)*h,.87,true);
     stamp(t.X-.62*direction.X*along,t.Y-.62*direction.Y*along,h*.10,h*.46,.423,false);
  }
+}
+
+void ReceiveForest21(FJadeChunk& cell,FIntPoint key,int n){
+ if(!cell.Crowns)return;
+ FJadeChunk scratch;
+ TArray<FVector4f> trees;
+ trees.Reserve(cell.Crowns);
+ PlantCell(scratch,key,false,false,&trees,0,false,false,true);
+ CastForest23(cell,key,n,trees);
 }

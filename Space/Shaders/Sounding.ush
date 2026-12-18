@@ -1,0 +1,32 @@
+// Reflect the measured solid angle of the surrounding land. The reflected
+// ray is different at every wave normal. The world-space data is shared by
+// the eyes and remains valid for points well outside the camera frustum.
+[branch] if(spaceMirror>.01 && spaceRay.z<.67){
+ float2 direction=spaceRay.xy/max(.001,abs(spaceRay.x)+abs(spaceRay.y));
+ float oct=direction.y>=0.?(direction.x>=0.?direction.y:1.-direction.x):(direction.x<0.?2.-direction.y:3.+direction.x);
+ float bin=16.*oct;
+ float index0=floor(bin);
+ float index1=index0+1.;
+ float2 uvCoast=.5+p.xy/float2(64000.,48000.);
+ float2 uvIce=(p.xy+float2(10500.,13750.))/float2(6000.,7750.);
+ float2 position=lerp(uvCoast,uvIce,spaceIce);
+ float2 border=min(position,1.-position);
+ float2 grid=saturate(position)*float2(508.,380.-256.*spaceIce)+float2(2.,2.+384.*spaceIce);
+ float2 local=grid/4096.;
+ float2 s0=float2(frac(index0*.125),frac(floor(index0*.125)*.125))*.999999+local;
+ float2 s1=float2(frac(index1*.125),frac(floor(index1*.125)*.125))*.999999+local;
+ float4 bankA=Texture2DSampleLevel(Coastline,CoastlineSampler,s0,.0);
+ float4 bankB=Texture2DSampleLevel(Coastline,CoastlineSampler,s1,.0);
+ float4 profile=lerp(bankA,bankB,frac(bin));
+ float skyline=profile.r*profile.r;
+ float softness=.016+.033*profile.a;
+ float limb=smoothstep(.0,2.*softness,skyline-max(.0,spaceRay.z)+softness);
+ limb*=smoothstep(.001,.023,skyline)*smoothstep(.0,.018,min(border.x,border.y));
+ limb*=spaceMirror*(1.-smoothstep(.52,.67,spaceRay.z));
+ float3 ridge=lerp(float3(.148,.143,.119),float3(.027,.083,.041),profile.b);
+ ridge=lerp(ridge,float3(.181,.357,.551),spaceIce);
+ float3 bounce=ridge*(.397+.941*profile.g)*(.78+.22*saturate(spaceRay.z/max(.021,skyline)));
+ bounce=lerp(bounce,float3(.302,.441,.621),saturate(1.49*profile.a*profile.a));
+ spaceSky=lerp(spaceSky,bounce,limb*.91);
+ spaceGlint=1.-limb*.88;
+}

@@ -186,7 +186,7 @@ struct FCloudDragon {
  struct FNeckSeat {
     static constexpr int Link=46;
     bool Enabled=false,Valid=false,Quiet=false,Following=false,Guided22=false,Stable27=false;
-    double FollowMix22=0.,AirScale22=1.;
+    double FollowMix22=0.,AirScale22=1.,TourSeat=0.;
     double Heading=0.,Elevation=0.,YawRate=0.,PitchVelocity=0.;
     double FastYaw=0.,TrailingYaw=0.,FastPitch=0.,TrailingPitch=0.,HeadRoll=0.;
     FVector Socket=FVector::ZeroVector,Eye=FVector::ZeroVector,Nose=FVector::ZeroVector;

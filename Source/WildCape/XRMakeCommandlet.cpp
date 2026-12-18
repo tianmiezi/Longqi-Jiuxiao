@@ -8,6 +8,7 @@
 #include "CloudDragon.h"
 #include "CapeField.h"
 #include "Serialization/MemoryWriter.h"
+#include "SpaceIceBake.inl"
 static bool ExportLongqiXR(){
  using namespace Eastern;
  auto dragon=MakeUnique<FCloudDragon>();
@@ -63,6 +64,7 @@ static bool ExportLongqiXR(){
 UXRMakeCommandlet::UXRMakeCommandlet(){ IsClient=false;IsServer=false;IsEditor=true;LogToConsole=true; }
 int32 UXRMakeCommandlet::Main(const FString& Params){
 #if WITH_EDITOR
+ if(FParse::Param(FCommandLine::Get(),TEXT("SpaceIceBake")))return SpaceIce::Run()?0:12;
  if(FParse::Param(FCommandLine::Get(),TEXT("ExportMobile")))return ExportLongqiXR()?0:5;
  auto prepare=[](const FString& name){
     const auto pkg=FString(name.StartsWith(TEXT("XR_"))?TEXT("/Game/XR/"):TEXT("/Game/XRKit/"))+name;

@@ -4,7 +4,7 @@ void FJadeScenery::Rivers(){
  using namespace Jade;
  using namespace JadeField;
  for(auto m:WaterLevel)if(m.IsValid())m->DestroyComponent();
- WaterLevel.Reset();
+ WaterLevel.Reset();FirstTributary=MAX_int32;
  auto vertex=[](FBrush& b,double u,double v,double level,double wet,double swell,double wetEdge){
     return b.V({u,v,level},FLinearColor(float(swell),float(Ease(.0,42.,wet)),float(wetEdge),1.f));
  };
@@ -114,8 +114,45 @@ void FJadeScenery::Rivers(){
  };
  lake(-3025.,-2475.,9275.,4250.,540.,25.);
  lake(-7175.,-9640.,-5020.,-7540.,3336.,9.);
+ // A continuous graded river beyond the last detailed cell. Stream banks
+ // still use the fine receiver in the inner ring. All pages meet in metres.
+ TArray<uint8> rivers;
+ const auto path=FPaths::ProjectContentDir()/TEXT("XRAtlas/Rivers.lqw");
+ if(!FFileHelper::LoadFileToArray(rivers,*path)||rivers.Num()<8){
+    UE_LOG(LogTemp,Error,TEXT("XR_WATERS missing stream chart"));return;
+ }
+ const uint8* ptr=rivers.GetData();
+ const uint8* end=ptr+rivers.Num();
+ auto next=[&](){uint32 v;FMemory::Memcpy(&v,ptr,4);ptr+=4;return v;};
+ if(next()!=0x3357514cu)return;
+ FirstTributary=WaterLevel.Num();
+ const uint32 blocks=next();
+ if(blocks>192)return;
+ int triangles=0;
+ for(uint32 id=0;id<blocks;id++){
+    if(end-ptr<8)return;
+    const uint32 vertices=next(),indices=next();
+    if(vertices>65535||indices>800000||indices%3||end-ptr<16*vertices+2*indices)return;
+    FBrush stream;
+    stream.C.Reserve(vertices);stream.P.Reserve(vertices);stream.I.Reserve(indices);
+    for(uint32 i=0;i<vertices;i++,ptr+=16){
+       float v[4];FMemory::Memcpy(v,ptr,16);
+       vertex(stream,v[0],v[1],v[2]-.23,v[3],.25,Ease(3.6,.0,FMath::Abs(double(v[3]))));
+    }
+    for(uint32 j=0;j<indices;j++,ptr+=2){
+       uint16 idx;FMemory::Memcpy(&idx,ptr,2);
+       if(idx>=vertices)return;
+       stream.I.Add(idx);
+    }
+    auto* segment=stream.Build(Owner.Get(),Anchor,Inland21);
+    segment->SetTranslucentSortPriority(-1);
+    WaterLevel.Add(segment);triangles+=indices/3;
+ }
+ UE_LOG(LogTemp,Display,TEXT("XR_WATERS tributaries=%u triangles=%d valid=%d"),blocks,triangles,int(ptr==end));
 }
 void FJadeScenery::Horizon(){
+ // Compact-range changes replace the grid. Retire its canopy as well.
+ if(RidgeWood23){RidgeWood23->DestroyComponent();RidgeWood23=nullptr;}
  using namespace Jade;
  FBrush far;far.Map=true;
  FBrush slopes23;slopes23.Map=true;
@@ -135,7 +172,7 @@ void FJadeScenery::Horizon(){
        far.UV[k].Y+=6.;
        // A permanent treeline is resident even before a single page has
        // streamed. Use the same recessed heights as the silhouette grid.
-       if(!SkipFoliage&&far.P[k].Z>260.&&far.P[k].Z<241000.){
+       if(far.P[k].Z>260.&&far.P[k].Z<241000.){
           const auto tree=JadeField::Site(x,y);
           const double steep=FVector2D(JadeField::Bed(x+38.,y)-tree.Floor,JadeField::Bed(x,y+38.)-tree.Floor).Size()/38.;
           const double amount=LeafCover(tree,x,y,steep);
@@ -200,7 +237,7 @@ void FJadeScenery::Horizon(){
 }
 void FJadeScenery::UpdateLandscape(const FVector& eye,bool under){
  if(RidgeWood23){
-    const bool ridge=!under&&!Remote&&eye.Z<4970.;
+    const bool ridge=!SkipFoliage&&!under&&!Remote&&eye.Z<4970.;
     if(RidgeWood23->IsVisible()!=ridge)RidgeWood23->SetVisibility(ridge);
  }
  const bool water=!SkipSurface&&BlendToSpace<.99999;
@@ -215,11 +252,16 @@ void FJadeScenery::UpdateLandscape(const FVector& eye,bool under){
     // rings to 1 m avoids sub-pixel crawl; all wave phases use world metres.
     SeaMirror->SetWorldLocation(FVector(FMath::RoundToDouble(eye.X),FMath::RoundToDouble(eye.Y),0.)*100.);
  }
- for(auto m:WaterLevel)if(m.IsValid()){
+ for(int idx=0;idx<WaterLevel.Num();idx++){
+    auto m=WaterLevel[idx];if(!m.IsValid())continue;
     const double range=(m->Bounds.Origin*.01-eye).Size();
-    const bool active=water&&(!Atlas||eye.Z<5420.)&&range<36200.&&(!inland||m->Bounds.Origin.Z<140000.);
+    const bool tributary=idx>=FirstTributary;
+    // At low altitude the enclosing mountains hide far tributaries.
+    // The baked map carries their colour until each ribbon has a footprint.
+    const double networkRange=FMath::Lerp(8270.,18100.,JadeField::Ease(820.,2120.,eye.Z));
+    const bool active=water&&(!Atlas||eye.Z<5420.)&&range<(tributary?networkRange:36200.)&&(tributary||!inland||m->Bounds.Origin.Z<140000.);
     if(active!=m->IsVisible())m->SetVisibility(active);
-    const bool appear=active&&(!under||range<1510.);
+    const bool appear=active&&(!under||(!tributary&&range<1510.));
     if(appear!=m->IsMeshSectionVisible(0))m->SetMeshSectionVisible(0,appear);
  }
 }

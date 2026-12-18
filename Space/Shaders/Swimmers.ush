@@ -1,0 +1,77 @@
+if(Data.x<-.5){
+ float gust=dot(P.xy,float2(.00128,.0024))-1.94*T;
+ float curl=dot(P.xy,float2(.0085,-.0042))-3.27*T;
+ float wind=10.7+8.4*sin(gust)+5.03*sin(.51*gust-.187*T)+4.*sin(curl);
+ float vanish=smoothstep(62.,90.,length(P-Eye)*.01);
+ return float3(.93,.34,-.054)*(Data.y*Data.y*wind)-float3(0.,0.,471.*vanish);
+}
+[branch]if(Data.x>2.53&&Data.x<2.83){
+ // Small groups sidle together, with a pause between steps. UV.x is
+ // identical over an entire animal, including both halves of each claw.
+ float key27=round((Data.x-2.55)*500.);
+ float time27=T*(.71+.21*frac(key27*.36))+key27*4.2;
+ float w27=sin(time27);
+ float y27=smoothstep(-.77,.77,w27);
+ float walking27=1.-smoothstep(.31,.78,abs(w27));
+ float leg27=sin(13.*time27)*Data.y;
+ float lift27=abs(Data.y)>1.25?1.67*leg27:walking27*max(0.,leg27)*3.5;
+ float3 slide27=float3(0.,(y27-.5)*21.+walking27*leg27*2.5,lift27+.47*sin(4.*time27));
+ return slide27;
+}
+if(Data.x>5.){
+ float salt=floor(Data.y*.25);
+ float t=Data.y-salt*4.;
+ float angle=Data.x-10.;
+ float3 forward=float3(cos(angle),sin(angle),0.);
+ float3 side=float3(-forward.y,forward.x,0.);
+ // Swim around an ellipse instead of translating tail-first on the
+ // return leg. One school phase with per-fish roll and tail beats.
+ float phase=salt*2.033+T*(.314+.051*sin(salt));
+ float si=sin(phase),co=cos(phase);
+ float kick=sin(phase*17.-t*4.91+3.*angle);
+ float3 tangent=normalize(forward*(6.2*co)-side*(3.66*si));
+ float3 normal=float3(-tangent.y,tangent.x,0.);
+ float3 shift=forward*(620.*si)+side*(366.*co);
+ float paired=step(9.5,Data.x)*step(.5,Region.x);
+ shift+=(tangent-forward)*LocalFish.x+(normal-side)*LocalFish.y+normal*((.63+7.6*t*t)*kick);
+ // The old river pages carry no UV1. Preserve their original tangent.
+ shift=lerp(forward*(334.*si)+side*(73.*cos(phase*.63)+(.63+7.6*t*t)*kick),shift,paired);
+ shift.z=61.*sin(phase*1.9+angle)+2.6*kick;
+ // Identical per-fish translation for both eyes. Counter the tendency
+ // of an orbit to carry the school through a rider swimming beneath it.
+ [branch]if(paired>.5){
+    float2 root=P.xy-forward.xy*LocalFish.x-side.xy*LocalFish.y;
+    float2 centre=root*.01+forward.xy*(6.2*si)+side.xy*(3.66*co);
+    float2 rel=centre-Observer.xy;
+    float dist2=dot(rel,rel);
+    [branch]if(dist2<88.36){
+       float safe=rsqrt(.46+dist2);
+       float height=saturate((8.3-abs(P.z*.01-Observer.z))*.34);
+       float scatter=1.-smoothstep(1.18,9.4,sqrt(dist2));
+       float2 away=(rel+.32*normal.xy)*safe;
+       shift.xy+=away*(331.*scatter*height);
+       shift.z+=scatter*height*(57.+42.*co);
+    }
+ }
+ return shift;
+}
+[branch]if(Data.x>=3.&&Data.x<3.79){
+ float phase25=(Data.x-3.)*10.+T*1.246;
+ float bell25=sin(phase25);
+ float arms=saturate(Data.y-2.);
+ float2 local25=LocalFish.xy;
+ float2 wave25=float2(sin(T*.317+phase25*.5),cos(phase25*.42+arms*2.));
+ float2 shift25=local25*(.133*bell25-.029*sin(2.*phase25))*(1.-.72*arms);
+ shift25+=wave25*(26.+arms*arms*28.)+float2(46.,0.)*sin(phase25*.422);
+ return float3(shift25,52.*sin(phase25*.67)+7.*bell25+arms*7.*cos(phase25*2.+arms));
+}
+[branch]if(Data.x<.49)return float3(0.,0.,0.);
+float2 a=P.xy*.01;
+[branch]if(Data.x>1.89&&Data.x<1.98){
+ float reach27=saturate(Data.y*.216);
+ float ph27=T*1.47+.13*a.x+.383*a.y-reach27*2.69;
+ return reach27*reach27*float3(48.+43.*sin(ph27),19.*sin(1.62*ph27),-17.*sin(ph27));
+}
+float phase=dot(a,float2(.413,.362))+T*1.893;
+float q=saturate(Data.y*.21);
+return float3(.85,-.43,.0)*(q*q*(69.+31.*sin(phase)+11.*sin(phase*2.106)));

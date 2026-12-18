@@ -3,6 +3,10 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "JadeField.h"
+#if WITH_EDITOR
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#endif
 
 // Coordinates are metres, with the mouth of the sound at the origin.
 namespace Cape {
@@ -12,6 +16,17 @@ constexpr int Tile=800;
 inline constexpr float CloudBase=2920.f,CloudGate=3630.f,CloudTop=7160.f;
 // The standalone build uses a thicker middle deck and anvil layer.
 inline constexpr float RideCloudBase=3540.f,RideCloudTop=10500.f;
+// A lab-only clock. The device always uses the current rider dynamics.
+inline bool MatchFlight104(){
+#if WITH_EDITOR
+ static const bool match=FParse::Param(FCommandLine::Get(),TEXT("XRMatch104")) &&
+                         FParse::Param(FCommandLine::Get(),TEXT("XRCheck")) &&
+                         FParse::Param(FCommandLine::Get(),TEXT("RenderOffscreen"));
+ return match;
+#else
+ return false;
+#endif
+}
 // The original cloud-top bookmark stays above the bank. The vertical
 // travel envelope now includes a full view of the planet from orbit.
 inline constexpr double CloudLookout=7338.,WorldRadius=6380000.,FlightCeiling=56000000.,SurveyCeiling=FlightCeiling;

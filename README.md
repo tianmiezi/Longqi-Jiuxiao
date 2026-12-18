@@ -19,7 +19,7 @@
 
 Android ARM64 · Vulkan · Unreal Engine 5.7.4 · PICO OpenXR 6.0.0。两个版本均为开发构建，尚未完成最终包的头显实测。
 
-[操作说明](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/play.md) · [构建说明](Setup/README.md) · [开发记录与工具](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/README.md) · [版本与验证](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/validation.md) · [发布页](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-neo-0.35-space-1.0.25)
+[操作说明](Guide/play.md) · [构建说明](Guide/build.md) · [开发记录与工具](Guide/README.md) · [版本与验证](Guide/validation.md) · [发布页](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-neo-0.35-space-1.0.25)
 
 ## 游戏画面
 

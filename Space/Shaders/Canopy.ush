@@ -1,0 +1,109 @@
+// UV convention. Macro crowns in [0,1], separate sprays in [2,3],
+// cambium in negative U. Direct and ambient are baked at each 3D branch.
+float d=max(.03,length(Eye-P)*.01);
+float3 view=(P-Eye)*(.01/d);
+float stand23=step(3.8,Data.x);
+float hill23=step(5.8,Data.x);
+float stem=1.-step(-.05,Data.x);
+float shoot=step(1.86,Data.x)*(1.-stand23);
+float original=(1.-shoot)*(1.-stem);
+float bare=original*(1.-step(.0001,Data.x));
+float2 uv=Data-float2(2.*shoot+4.*stand23+2.*hill23,0.);
+float4 a=float4(1.,.6,0.,0.);
+float2 dx=ddx(uv),dy=ddy(uv);
+float3 c=Tint;
+[branch]if(stand23>.5){
+ // The low resolution 864 m pages already contain one batch for all stands.
+ // A second, smaller species fills the gaps on ridge lines at several km.
+ float farMip=clamp(log2(max(d*lerp(.0097,.0046,hill23),1.)),0.,6.33);
+ float4 f23=Texture2DSampleLevel(Stand,StandSampler,uv,farMip);
+ clip(f23.r-.179);
+ float crown23=f23.g/max(.065,f23.r);
+ float4 base23=Texture2DSampleLevel(Country,CountrySampler,.5+P.xy/float2(6400000.,4800000.),.47);
+ float3 palette23=lerp(Tint,base23.rgb*base23.rgb,.42);
+ float3 group23=palette23*clamp(.209+.739*crown23+2.141*crown23*crown23,.28,1.502);
+ float3 light23=lerp(float3(.29,.437,.615),float3(.58,.593,.626),pow(saturate(dot(view,float3(.34,.706,.628))),7.));
+ group23=lerp(group23,light23,1.-exp2(-d*.000064));
+ float woody23=smoothstep(411.,786.,d)*(1.-smoothstep(8240.,10400.,d));
+ float ridge23=smoothstep(4700.,7110.,d)*(1.-smoothstep(14700.,19500.,d))*(1.-smoothstep(2660.,4880.,Eye.z*.01));
+ float distance23=lerp(woody23,ridge23,hill23);
+ return float4(group23,saturate(f23.r*(1.08+.42*smoothstep(1300.,4200.,d)))*distance23);
+}
+[branch] if(stem>.5){
+ float4 bark=Texture2DSampleGrad(Bark,BarkSampler,Data,dx,dy);
+ c*=clamp(.587+.696*bark.r+.245*bark.g+.184*(bark.a-.48),.429,1.62);
+ c=lerp(c,c*float3(.878,1.339,.952),bark.b*.746);
+ [branch] if(d<116.){
+    // Add cracks and moss at trunk scale. Root flares and branches
+    // share bark UVs; use position for the finer ridges across seams.
+    float2 grain=float2(.571*P.x-.317*P.y+.041*P.z,.124*P.z+.029*P.y)*.01;
+    float4 small=Texture2DSampleGrad(Bark,BarkSampler,grain+bark.rg*.031,ddx(grain),ddy(grain));
+    float barkLight=clamp(.39+.94*small.r+.23*small.g+.42*(small.a-.38),.424,1.53);
+    float lichens=smoothstep(.46,.86,.77*small.b+.62*bark.b-.073);
+    float3 toned=c*barkLight;
+    toned=lerp(toned,toned*float3(.69,1.13,.74)+float3(.018,.029,.013),lichens*.79);
+    c=lerp(c,toned,1.-smoothstep(48.,116.,d));
+ }
+}else{
+ [branch]if(shoot>.5)a=Texture2DSampleGrad(Shoot,ShootSampler,uv,dx,dy);
+ else a=Texture2DSampleGrad(Atlas,AtlasSampler,uv,dx,dy);
+ clip(a.r+bare-.269);
+ float3 m=a.gba/max(.047,a.r);
+ c=Tint*lerp(.317+.629*m.x+1.358*m.x*m.x,.362+.743*m.x+1.844*m.x*m.x,shoot);
+ c=lerp(c,float3(.062,.039,.025)*(.41+.81*m.x),saturate(m.y)*.89);
+ float bud=saturate(m.z)*lerp(.28,.63,shoot);
+ c=lerp(c,float3(.43,.294,.172)*(.38+.52*m.x),bud);
+ c=lerp(c,Tint,bare);
+}
+float2 passUV=(P.xy*.01+float2(1280.,768.))/float2(3072.,1536.);
+float2 margin=min(passUV,1.-passUV);
+float local=(1.-Region.x)*smoothstep(.0,.052,min(margin.x,margin.y));
+float4 shade=float4(.78,.84,.76,.0);
+[branch]if(Region.x<.5)shade=Texture2DSampleLevel(Passage,PassageSampler,clamp(passUV,.001,.999),clamp(log2(max(.1,d*.014)),.0,5.));
+float crown=frac(Data.y*4.);
+float day=shade.g*lerp(1.,.26+.74*shade.r,saturate(crown*crown));
+float3 ambient=float3(.173,.235,.306)*(.694+.306*shade.b);
+float3 sun=float3(1.02,.852,.528)*day;
+float3 leaf=lerp(c,c*(ambient+sun),local*original);
+float key=saturate(dot(view,lerp(float3(.817,-.447,.4),float3(.34,.706,.628),Region.x)));
+[branch]if(Region.x>.5&&stem<.5){
+ float4 soil23=Texture2DSampleLevel(Country,CountrySampler,.5+P.xy/float2(6400000.,4800000.),.62);
+ float shade23=saturate((soil23.g-.104)*3.83);
+ leaf*=lerp(float3(.463,.592,.708),float3(1.08,1.06,.986),shade23);
+ leaf=lerp(leaf,soil23.rgb*soil23.rgb,.17*smoothstep(124.,970.,d));
+}
+float edge=smoothstep(.203,.588,a.g)*(1.-bare)*(1.-stem)*(1.-a.b);
+leaf+=float3(.088,.061,.014)*edge*key*key*key*key*lerp(1.,day,local)*(.44+.56*shade.b);
+leaf*=lerp(float3(1.,1.,1.),float3(.795,.891,1.062),original);
+leaf+=float3(.0017,.005,.009)*local*(1.-day);
+float3 haze=float3(.325,.459,.618)+float3(.538,.308,.117)*pow(key,6.);
+leaf=lerp(leaf,dot(leaf,float3(.28,.61,.11)).xxx,.12);
+leaf=lerp(leaf,haze,1.-exp2(-d*lerp(.00022,.000061,Region.x)));
+leaf=lerp(leaf,lerp(c*float3(.412,.86,.909),float3(.006,.146,.192),1.-exp2(-d*.0141)),Zone.x);
+float3 dp=(P-Eye)*.01;
+float3 normal=cross(ddx(dp),ddy(dp));
+float facing=abs(dot(normal,view))*rsqrt(max(dot(normal,normal),1.e-10));
+// Coverage in mipmapped gaps is deliberately lower than inside the spray.
+float response=.762+.246*smoothstep(122.,410.,d);
+float alpha=a.r*lerp(1.,response,shoot)*lerp(smoothstep(.047,.265,facing),1.,smoothstep(36.,158.,d));
+[branch]if(Region.x>.5&&original>.5&&bare<.5){
+   float2 cell=floor(4.*uv);
+   float species=cell.x+4.*cell.y;
+   float pine=(1.-step(.48,abs(species-2.)))*(1.-step(7.,species))+(1.-step(.48,abs(species-5.)));
+   float2 loc=frac(uv*4.);
+   float t=1.-loc.y;
+   float width=abs(2.*loc.x-1.);
+   float tree=1.-step(6.52,species);
+   float oval=saturate(1.-pow(abs(t*2.-1.095)*.99,2.));
+   float limb=lerp(sqrt(oval)*.961,.115+.781*(1.-t),pine);
+   limb*=smoothstep(.025,.224,t);
+   limb+=.093*sin(47.*t+1.34*species)+.077*sin(21.*t+29.*loc.x);
+   float shape=(1.-smoothstep(limb-.13,limb+.111,width))*smoothstep(.0,.146,t)*(1.-smoothstep(.879,.995,t));
+   float aged=tree*smoothstep(313.,1215.,d);
+   alpha=lerp(alpha,min(alpha*1.072,.872*shape),aged);
+   float tilt=(loc.x-.5)*(.47+.336*sin(.00113*P.z+.000287*P.y));
+   float light=clamp(.449+.864*t+.262*tilt+.174*shape,.41,1.399);
+   float3 bounce=lerp(float3(.51,.643,.822),float3(1.146,1.082,.937),smoothstep(.21,.87,t-tilt));
+   leaf*=lerp(float3(1.,1.,1.),bounce*light,.56*tree*(1.-smoothstep(3500.,8450.,d)));
+}
+return float4(leaf,lerp(alpha,1.,saturate(bare+stem)));

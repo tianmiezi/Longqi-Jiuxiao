@@ -1,5 +1,10 @@
 // Longitudinal stations shared with the high-resolution FishShape.inl loft.
 // Retain the species profile and tail fork, remesh the middle-distance fish at eight points per ring.
+// The body latitude fits in the spare vertex alpha byte, including an
+// index for one of nine species. 255 leaves fins, eyes and bait untouched.
+inline uint8 BodyBand26(int kind,double cosine){
+ return uint8(kind*26+FMath::Clamp(FMath::RoundToInt(13.-11.*cosine),2,24));
+}
 void Fish(FBrush& b,const FVector& p,double length,double yaw,double seed,int species,int morph23=-1){
  const FVector forward=Dir(yaw),side=Dir(yaw+UE_DOUBLE_PI*.5);
  const int kind=morph23>=0?morph23:species==0?3:species==1?4:species==2?7:8;
@@ -55,6 +60,7 @@ void Fish(FBrush& b,const FVector& p,double length,double yaw,double seed,int sp
  auto local=[&](double x,double y,double z,const FLinearColor& col){
     const double along=FMath::Clamp(.497-x*.001,.002,1.16);
     const int i=V(b,p+length*.001*(forward*x+side*y+Z*z),col,10.+yaw,seed*4.+along);
+    b.C[i].A=255;
     if(b.SwimXY.IsEmpty())b.SwimXY.SetNumZeroed(i+1);
     b.SwimXY[i]=FVector2D(.1*length*x,.1*length*y);
     return i;
@@ -76,7 +82,8 @@ void Fish(FBrush& b,const FVector& p,double length,double yaw,double seed,int sp
      if(kind<2&&(index==4||index==8||index==13))tone=kind?Paint(0x0d1822):Paint(0xd4792e);
      if(kind==2&&k%4==1)tone=Paint(0x0a2552);
      tone*=float((.671+.382*JadeField::Ease(-.681,.06,c))*(k>4?1.:.774));
-     local(x,y,z,tone);
+     const int body=local(x,y,z,tone);
+     b.C[body].A=BodyBand26(kind,c);
      int k0=start+j*n+k,k1=start+j*n+(k+1)%n;
      if(j)b.Quad(k0-n,k1-n,k1,k0);
    }
@@ -99,13 +106,30 @@ void Fish(FBrush& b,const FVector& p,double length,double yaw,double seed,int sp
    local(sp.FinX-166.,sp.Breadth[10]*1.73*s,-58.,fin*.69f);
    local(sp.FinX-98.,sp.Breadth[10]*1.38*s,-46.,flank);
    local(sp.FinX-16.,sp.Breadth[10]*s,-26.,back);b.Quad(f,f+1,f+2,f+3);
-   const double width=FMath::Lerp(sp.Breadth[13],sp.Breadth[14],(sp.EyeX-341.)/40.);
-   int eye=local(sp.EyeX,s*(width+3.3),sp.EyeZ,Paint(0x030911));
-   for(int k=0;k<6;k++){
-     const double a=k*UE_DOUBLE_PI/3.;
-     const double dx=FMath::Cos(a)*sp.Eye,dz=FMath::Sin(a)*sp.Eye;
-     local(sp.EyeX+dx,s*(width+2.-dx*.154),sp.EyeZ+dz,k==2?Paint(0x585a51):Paint(0x101a1c));
-     b.Tri(eye,eye+1+k,eye+1+(k+1)%6);
+   // Align to the actual stations used by this remesh. The old eye sampled
+   // stations 13 and 14 even on fish with a much shorter snout.
+   auto orbit=[&](double x,double z){
+      int id=1;
+      while(id<8&&Station[stations[id]]<x)++id;
+      const int lo=stations[id-1],hi=stations[id];
+      const double t=FMath::Clamp((x-Station[lo])/(Station[hi]-Station[lo]),0.,1.);
+      const double top=FMath::Lerp(sp.Top[lo],sp.Top[hi],t);
+      const double keel=FMath::Lerp(sp.Keel[lo],sp.Keel[hi],t);
+      const double c=FMath::Clamp((2.*z-top+keel)/(top+keel),-.99,.99);
+      return FMath::Lerp(sp.Breadth[lo],sp.Breadth[hi],t)*(1.+.088*c-.19*c*c)*FMath::Sqrt(1.-c*c);
+   };
+   const int pupil=local(sp.EyeX,s*(orbit(sp.EyeX,sp.EyeZ)+sp.Eye*.438),sp.EyeZ,Paint(0x040f19));
+   constexpr int iris=10;
+   for(int ring=0;ring<2;ring++)for(int k=0;k<iris;k++){
+      const double a=k*2.*UE_DOUBLE_PI/iris;
+      const double radius=sp.Eye*(ring?1.052:.625);
+      const double x=sp.EyeX+FMath::Cos(a)*radius;
+      const double z=sp.EyeZ+FMath::Sin(a)*radius;
+      const auto tone=ring?Paint(k<5?0x806033:0xe1b673):Paint(k==2?0xa3daf4:0x03131c);
+      const int point=local(x,s*(orbit(x,z)+sp.Eye*(ring?.035:.335)),z,tone);
+      const int next=pupil+1+ring*iris+(k+1)%iris;
+      if(!ring)b.Tri(pupil,point,next);
+      else b.Quad(point-iris,next-iris,next,point);
    }
  }
  int a=local(137.,0.,sp.Top[9]*.91,back);

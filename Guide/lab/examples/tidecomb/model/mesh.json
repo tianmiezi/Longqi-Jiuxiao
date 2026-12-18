@@ -1,0 +1,18 @@
+{
+  "blender": "5.3.0",
+  "fan": {
+    "projected_triangles": 1228,
+    "mask_fill": 0.4253,
+    "normal_std": 53.258,
+    "edge_pixels": 0
+  },
+  "source_triangles": 1257354,
+  "lod_triangles": 16770,
+  "sprays": 981,
+  "height_m": 108,
+  "reduction": 0.98666,
+  "glb_bytes": 2637068,
+  "maps_embedded": 4,
+  "glb_height_m": 108.9968,
+  "glb_triangles": 16770
+}

@@ -7,7 +7,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 void ALongqiXR::ForgetClasp26(){
- Clasp26.Reset();PairOwns26=false;PausePalm26=0.;
+ Clasp26.Reset();PairOwns26=false;PausePalm26=MissingPair26=0.;
  if(Gloves26)Gloves26->SetVisibility(false);
 }
 
@@ -33,6 +33,16 @@ void ALongqiXR::DriveGloves26(double dt,bool engaged){
  using namespace Reins;
  // Any controller motion profile can still drive. The gaze/menu recogniser
  // is kept, but losing either hand never turns a glance into a flight input.
+ // With no hands at all, leave the original gaze and controller profiles intact.
+ if(!PairOwns26){
+    // A released, face-up palm still opens the menu in controller mode.
+    if(!Background&&!HeadsetOff&&PalmMenu27(dt))Intent.Menu=true;
+    if(PadsOnly27()&&!Held&&!Frame.Pad[0].Valid&&!Frame.Pad[1].Valid){
+       const bool open=Intent.Menu;
+       Intent={};Intent.Menu=open;
+    }
+    return;
+ }
  Intent.Thunder=false;
  const bool pad=Frame.Pad[0].Valid||Frame.Pad[1].Valid;
  const int mask=(Tracked26[0].Tracked?1:0)+(Tracked26[1].Tracked?2:0);
@@ -79,7 +89,7 @@ void ALongqiXR::DriveGloves26(double dt,bool engaged){
  Intent=flight;
 }
 
-#if WITH_EDITOR
+#if WITH_EDITOR || (PLATFORM_ANDROID && !UE_BUILD_SHIPPING)
 // Tracking-frame fixtures in centimetres. They use the same 26-joint key
 // ordering and the same validation, shape and driving code as runtime data.
 namespace {
@@ -111,6 +121,11 @@ void ModelPalm26(Reins::FHand26& hand,int side,const FVector& palm,double bend,d
  hand.Read(FVector::ZeroVector,side);
 }
 }
+#endif
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+#include "SpaceCabinProof.inl"
+#endif
+#if WITH_EDITOR
 void ALongqiXR::SampleDemo26(){
  Frame.Eye=FVector::ZeroVector;
  const double i=CheckFrame;
@@ -132,7 +147,7 @@ void ALongqiXR::SampleDemo26(){
     ModelPalm26(h,j,FVector(32.+8.3*push+4.*wave,side*(15.6+2.2*(1.-present)+5.4*wave),
         -35.+22.2*present+6.86*rise-side*6.*roll+wave*8.6),
         4.+42.*hold,1.,roll*side*8.-38.*wave);
-    if(i<=21||i>793||(j==1&&i>=696&&i<=706))h.Tracked=false;
+    if(i<=21||i>793||(j==1&&((i>=307&&i<=310)||(i>=696&&i<=706))))h.Tracked=false;
     Frame.Hand[j].Valid=h.Tracked;
     Frame.Hand[j].At=h.J[0];
  }

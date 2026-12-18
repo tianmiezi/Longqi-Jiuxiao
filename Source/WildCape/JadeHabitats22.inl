@@ -115,8 +115,12 @@ void Gallery(FBrush& stone,FBrush& water,FBrush& veil,FBrush& foliage){
        const double sun=JadeField::Ease(6398.,6563.,p.X);
        const double relief=.47+.36*Wave(p.X*4.+p.Z*2.9,p.Y*4.1)+.2*Wave(p.Z*17.,p.Y*19.);
        const auto surface=Blend(Paint(0x4c5954),Paint(0xb2a076),relief);
-       const auto minerals=Blend(surface,Paint(0x41756a),JadeField::Ease(322.,307.,p.Z)*.781);
-       const double light=.178+.749*sun+.411*JadeField::Ease(349.,301.,p.Z);
+       const double wetLip=JadeField::Ease(346.,305.,p.Z+11.*relief);
+       const double stripe=.51+.19*Wave(p.Y*2.4,p.Z*6.1)+.21*Wave(p.Y*12.4,p.Z*28.2);
+       const auto minerals=Blend(surface,Paint(0x245044),wetLip*(.29+.49*stripe));
+       const double gate=JadeField::Ease(6534.,6576.,p.X);
+       const double moss=.43+.43*Wave(p.Y*1.4,p.Z*4.21);
+       const double light=(.124+.633*sun+.241*JadeField::Ease(349.,302.,p.Z))*(.58+.72*stripe+.17*gate+.148*moss);
        const FLinearColor col=minerals*float(light);
        const int n=V(stone,p,FLinearColor(FMath::Sqrt(col.R),FMath::Sqrt(col.G),FMath::Sqrt(col.B)),0.,wet?.81:.27);
        if(i&&j)stone.Quad(n-w-2,n-w-1,n,n-1);
@@ -146,21 +150,39 @@ void Gallery(FBrush& stone,FBrush& water,FBrush& veil,FBrush& foliage){
        auto p=section(u,side);p.Z=294.+79.*v;
        p.Y+=side*(2.6*Wave(p.X*7.,p.Z*8.)+1.17*Wave(p.X*16.,p.Z*29.));return p;
     });
-    loft(28,42,[&](double u,double v){
-       double z=240.+207.*v,y=1141.+side*(43.+u*69.);
-       return FVector(Rim(y)-41.*u+5.2*Wave(y*6.,z*11.)+2.*Wave(y*26.,z*23.),y,z);
+    // Each abutment continues into the side of the gorge. The old wall
+    // ended over open water, leaving the far river exposed as a blue slit.
+    loft(58,64,[&](double u,double v){
+       double y=1141.+side*(42.+u*181.);
+       const double bench=Wave(y*3.18,1141.+side*27.);
+       const double z=192.+(291.+21.*bench+23.*u)*v;
+       const double rib=Wave(y*11.,z*1.72)+.49*Wave(y*31.,z*5.2);
+       const double ramp=JadeField::Ease(42.,108.,FMath::Abs(y-1141.));
+       const double flank=JadeField::Ease(186.,73.,FMath::Abs(y-1141.));
+       const double x=Rim(y)+(1.-v)*13.+ramp*(23.*rib+18.*bench-58.*u*u)
+                    -23.*v*v+3.6*Wave(y*7.,z*11.)+2.*Wave(y*26.,z*23.)-11.*(1.-flank);
+       return FVector(x,y,z);
     });
  }
  loft(36,24,[&](double u,double v){
     double z=291.+76.*v,y=1096.+u*94.;
     return FVector(6394.+4.*Wave(y*6.,z*9.)+.014*FMath::Square(y-1144.),y,z);
  });
- for(int face=0;face<2;face++)loft(74,32,[&](double u,double v){
-    const double y=1036.+223.*u;
+ for(int face=0;face<2;face++)loft(104,46,[&](double u,double v){
+    const double y=979.+333.*u;
     double x=Rim(y);
-    double z=(face?Crown(x,y)-1.6:Bottom(x,y)+1.4)+(face?132.:-83.)*v;
-    x+=v*(8.9*Wave(y*5.,z*5.)-3.*FMath::Abs(Wave(y*17.,z*14.)))-32.*v*v;
+    const double crown=Crown(x,y)-1.6;
+    const double bed=Bottom(x,y)+1.4;
+    const double lip=478.2+2.1*Wave(y*4.53,1117.);
+    const double z=face?FMath::Lerp(crown,lip,v):FMath::Lerp(bed,199.,v);
+    x+=v*(11.3*Wave(y*5.,z*5.)-4.*FMath::Abs(Wave(y*17.,z*14.)))+(face?-31.:12.)*v*v;
     return FVector(x,y,z);
+ });
+ // Overlapping cap and upper sill close both banks above the passage.
+ loft(89,22,[&](double u,double v){
+    const double y=969.+349.*u;
+    const double x=6440.+114.*v;
+    return FVector(x,y,468.-34.*v*v+5.*Wave(x*3.,y*2.1));
  });
  for(int j=0;j<=22;j++)for(int i=0;i<=42;i++){
     auto p=section(.09+.91*i/42.,j/11.-1.);p.Z=309.6;
@@ -183,19 +205,33 @@ void Gallery(FBrush& stone,FBrush& water,FBrush& veil,FBrush& foliage){
        }
     }
  }
- for(int row=0;row<21;row++){
-    double y=1059.+row*8.+gen.FRand()*4.;
-    double w=5.36+gen.FRand()*8.28;
-    const double time=FMath::Sqrt(2.*(477.-255.)/9.81);
-    for(int j=0;j<=24;j++)for(int i=0;i<=4;i++){
-       const double t=time*j/24.,u=i/4.;double z=477.-4.905*t*t;
-       double x=6522.+t*(11.61+1.37*FMath::Sin(row*2.27))+.58*FMath::Sin(1.2*t+row);
-       double yy=y+(u-.5)*w*(.68+.093*t)+1.64*FMath::Cos(1.64*t+.64*row);
-       const float weight=float(.24+.76*JadeField::Ease(6.,29.,FMath::Abs(y-1141.)));
-       int k=V(veil,{x,yy,z},FLinearColor(weight,.813,.91),40.+u+2.*(row%7),t);
-       if(j&&i)veil.Quad(k-6,k-5,k,k-1);
+ // The lip is fed by a few broad channels with thinner ropes between
+ // them. Parameter v is fall time, so ripples accelerate with the water.
+ for(int row=0;row<36;row++){
+    const bool mist=row>=24;
+    const double along=mist?gen.FRand():((row+.29*gen.FRand())/23.5);
+    const double y=1053.+along*175.;
+    const double flow=.5+.23*FMath::Sin(along*19.6)+.21*FMath::Cos(along*34.+.81);
+    const double w=(mist?1.76:5.46)+(mist?5.2:14.3)*(.28*gen.FRand()+.79*flow);
+    const double vx=10.26+3.04*flow+1.76*ArcRand(gen)+(mist?2.67:.0);
+    const double edge=6529.+4.3*FMath::Sin(along*14.)+1.41*ArcRand(gen);
+    const double ground=FMath::Clamp(JadeField::Water(edge+vx*7.,y),219.,274.);
+    const double time=FMath::Sqrt(2.*(478.-ground+2.)/9.81);
+    const double phase=gen.FRand()*6.283;
+    for(int j=0;j<=36;j++)for(int i=0;i<=5;i++){
+       const double t=time*j/36.,u=i/5.,z=478.-4.905*t*t;
+       const double spread=(.91+.041*t*t)*(.56+.44*flow);
+       const double drift=.34*t*t*FMath::Sin(5.12*along+.71);
+       const double x=edge+t*vx+(.14+.15*t)*FMath::Sin(1.41*t+phase+1.78*u)+.21*t*t*(.38+u*.31);
+       const double yy=y+(u-.5)*w*spread+drift+(.9+.24*t)*FMath::Cos(1.74*t+phase);
+       const float weight=float((mist?.344:.397+.398*flow)*(.36+.64*JadeField::Ease(5.,33.,FMath::Abs(y-1141.))));
+       int k=V(veil,{x,yy,z},FLinearColor(weight,float(.45+.51*flow),mist?.32f:1.f),40.+u+2.*(row%14),t);
+       if(j&&i)veil.Quad(k-7,k-6,k,k-1);
     }
-    Vapour(veil,{6602.,y,255.},23.,24.,.749*row,row%8);
+    if(!mist){
+       Vapour(veil,{edge+vx*time+6.,y,ground-3.},26.+32.*flow,27.+36.*flow,1.18+gen.FRand()*.81,gen.RandRange(0,7));
+       if(row%3==0)Vapour(veil,{edge+vx*time+13.,y+7.,ground-2.},59.,83.,1.83,row%8);
+    }
  }
 }
 }

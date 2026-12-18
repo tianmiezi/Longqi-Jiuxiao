@@ -26,7 +26,7 @@ void ALongqiXR::SetupCabin(){
 #if !PLATFORM_ANDROID
  CanIsland=has(TEXT("Island"));
 #endif
- CabinMat=LoadObject<UMaterialInterface>(nullptr,Basic26?TEXT("/Game/XRKit/M_Cabin27.M_Cabin27"):TEXT("/Game/XRKit/M_Cabin.M_Cabin"));
+ CabinMat=LoadObject<UMaterialInterface>(nullptr,HornInput26?TEXT("/Game/XRKit/M_Cabin27.M_Cabin27"):TEXT("/Game/XRKit/M_Cabin.M_Cabin"));
  if(!CabinMat){AnyFailed=true;UE_LOG(LogTemp,Error,TEXT("XR_CABIN_MISSING"));return;}
  Panel=NewObject<UProceduralMeshComponent>(this);
  Panel->SetupAttachment(Origin);
@@ -70,7 +70,7 @@ void ALongqiXR::OpenCabin(){
 #include "Prologue32.inl"
 void ALongqiXR::DrawCabin(){
  if(!Panel||!Held)return;
- if(Basic26){ProjectMenu27();return;}
+ if(HornInput26){ProjectMenu27();return;}
  Choices.Reset();
  auto add=[&](uint8 id){Choices.Add(id);};
  uint8 title=Welcome?Row::Welcome:Row::Title;
@@ -105,7 +105,7 @@ void ALongqiXR::DrawCabin(){
        add(Scenery->SkipDragon?Row::DrOff:Row::DrOn);
        add(Scenery->SkipFoliage?Row::FoliageOff:Row::FoliageOn);
        add(Scenery->SkipSurface?Row::WaterOff:Row::WaterOn);
-       if(!Basic26)add(Scenery->SkipFX?Row::FXOff:Row::FXOn);
+       add(Scenery->SkipFX?Row::FXOff:Row::FXOn);
        add(CompactPreset?Row::CompactOn:Row::CompactOff);
     }
     add(Row::Return);
@@ -177,26 +177,46 @@ void ALongqiXR::LoadRoute(const TCHAR* target,int stop){
 void ALongqiXR::ChangeRoute(){
  LoadRequested=false;
  SaveTimings();Feedback(false);
- BufferTest(false);
- SetHold(false);
  UE_LOG(LogTemp,Display,TEXT("XR_TRAVEL destination=%s stop=%d"),*TargetMap,TargetStop);
+ // All 20 atlas entries share the same map. Preserve its resident survey,
+ // OpenXR swapchain, gesture settings and scene assets when changing sites.
+ if(Atlas&&Scenery&&!Scenery->Moon33&&Spirit&&TargetMap==TEXT("/Game/XR/XR_World")&&TargetStop>=0&&TargetStop<=19){
+    const double start=FPlatformTime::Seconds();
+    SetHold(false);
+    SpawnPoint=TargetStop;Journey=SpawnPoint==6;MenuTestStart=false;AutoRepeat=false;
+    Welcome=false;Intro=false;AwaitRelease=true;ControllerWindow26=0.;Intent={};
+    HasNeutral=false;MenuPinch27=MenuTap27=false;
+    LastBudgetAt=0.;LastInfo=0.;TraceAt=0.;LapNumber=0;
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+    CabinProof=false;
+#endif
+    BeginRun();
+    TraceSegment=Segment;
+    UE_LOG(LogTemp,Display,TEXT("SPACE_ARRIVE stop=%d map_reused=1 underwater=%d reduced=%d game_ms=%.3f"),
+       SpawnPoint,int(Under),int(Reduced),1000.*(FPlatformTime::Seconds()-start));
+    return;
+ }
+#if !PLATFORM_ANDROID
+ BufferTest(false);
+#endif
+ SetHold(false);
  const FString opts=FString::Printf(TEXT("Landing=%d?Cabin=1?Compact=%d?Calm22=%d?Controls27=%d?Pace31=%d"),TargetStop,CompactPreset,LowMotion22,InputMode27,GesturePace31);
  UGameplayStatics::OpenLevel(this,FName(*TargetMap),true,opts);
 }
 void ALongqiXR::Decide(int id){
  UE_LOG(LogTemp,Display,TEXT("XR_CHOICE page=%d index=%d row=%d"),Page,Cursor,id);
- if(Basic26){
+ if(HornInput26){
     switch(id){
     case Row::Return:case Row::Cancel27:ReturnPage27();return;
     case Row::Atlas:MenuMode27(1);return;
     case Row::Next27:MenuMode27(5);return;
     case Row::WildSites27:MenuMode27(10);return;
-    case Row::Stag27:LoadRoute(TEXT("World"),12);return;
-    case Row::Whale27:LoadRoute(TEXT("World"),13);return;
-    case Row::Pod27:LoadRoute(TEXT("World"),14);return;
-    case Row::Turtle28:LoadRoute(TEXT("World"),15);return;
-    case Row::Manta28:LoadRoute(TEXT("World"),16);return;
-    case Row::Egret28:LoadRoute(TEXT("World"),17);return;
+    case Row::Stag27:LoadRoute(TEXT("World"),13);return;
+    case Row::Whale27:LoadRoute(TEXT("World"),14);return;
+    case Row::Pod27:LoadRoute(TEXT("World"),15);return;
+    case Row::Turtle28:LoadRoute(TEXT("World"),16);return;
+    case Row::Manta28:LoadRoute(TEXT("World"),17);return;
+    case Row::Egret28:LoadRoute(TEXT("World"),18);return;
     case Row::Options:MenuMode27(2);return;
     case Row::CurrentAuto27:case Row::CurrentBare27:case Row::CurrentPad27:MenuMode27(6);return;
     case Row::Auto27:case Row::Bare27:case Row::Pad27:
@@ -210,12 +230,13 @@ void ALongqiXR::Decide(int id){
     case Row::Display27:MenuMode27(4);return;
     case Row::Detail27:MenuMode27(8);return;
     case Row::Keys:MenuMode27(3);return;
-    case Row::Court32:LoadRoute(TEXT("World"),18);return;
+    case Row::Court32:LoadRoute(TEXT("World"),19);return;
+    case Row::Estuary27:LoadRoute(TEXT("World"),12);return;
+    case Row::Grove:LoadRoute(TEXT("World"),11);return;
     case Row::Moon33:MenuMode27(12);return;
     case Row::MoonHome33:case Row::MoonPlain33:case Row::MoonGorge33:case Row::MoonBasin33:
     case Row::MoonCliff33:case Row::MoonCrater33:case Row::MoonWest33:case Row::MoonFar33:case Row::MoonClaw33:
-       LoadRoute(TEXT("World"),19+(id-Row::MoonHome33));return;
-    case Row::Estuary27:LoadRoute(TEXT("World"),11);return;
+       LoadRoute(TEXT("World"),20+(id-Row::MoonHome33));return;
     case Row::Quit:MenuMode27(9);return;
     case Row::QuitNow27:id=Row::Quit;break;
     default:break;
@@ -300,8 +321,8 @@ void ALongqiXR::DoCabinInput(APlayerController* pc){
     Cursor=(Cursor+move+Choices.Num())%Choices.Num();
     DrawCabin();
  }
- if(GazeSelect(Basic26?MenuTap27:Intent.PinchTap,move!=0||FMath::Abs(axis)>.33))return;
- if(Tap[Align]||(Basic26&&Tap[Home])||(Adapt&&Filter.Source==Reins::ESource::Left&&Tap[Home])||pc->WasInputKeyJustPressed(EKeys::Enter)){
+ if(GazeSelect(HornInput26?MenuTap27:Intent.PinchTap,move!=0||FMath::Abs(axis)>.33))return;
+ if(Tap[Align]||(HornInput26&&Tap[Home])||(Adapt&&Filter.Source==Reins::ESource::Left&&Tap[Home])||pc->WasInputKeyJustPressed(EKeys::Enter)){
     ClearLook();Decide(Choices[Cursor]);
  }
 }
@@ -328,13 +349,18 @@ void ALongqiXR::CheckMenu(int i){
     if(i>=(court32?224:24)&&Held&&!Choices.IsEmpty()&&!LoadRequested){
        int wanted=Page==2?(LowMotion22?Row::Return:Row::CalmOff):
                   Page==1?Row::Coral:LowMotion22?Row::Atlas:Row::Options;
-       if(Basic26){
+       if(HornInput26){
           if(Page==2)wanted=LowMotion22?Row::Return:Row::Flight27;
           if(Page==7)wanted=LowMotion22?Row::Return:Row::CalmOff;
-          if(Page==1)wanted=Row::Next27;
-          const bool visit=FParse::Param(FCommandLine::Get(),TEXT("XRVisit27"));
-          if(Page==5)wanted=visit?Row::WildSites27:Row::Coral;
-          if(Page==10)wanted=Row::Pod27;
+          if(Page==1)wanted=FParse::Param(FCommandLine::Get(),TEXT("XREstuaryTest"))?Row::Estuary27:Row::Next27;
+          if(Page==5)wanted=FParse::Param(FCommandLine::Get(),TEXT("XRForestTest"))?Row::Grove:Row::Coral;
+          int wildlife=0;
+          FParse::Value(FCommandLine::Get(),TEXT("SpaceAnimal="),wildlife);
+          if(wildlife&&Page==5)wanted=Row::WildSites27;
+          if(wildlife&&Page==10){
+             const int route[]={Row::Stag27,Row::Whale27,Row::Pod27,Row::Turtle28,Row::Manta28,Row::Egret28};
+             wanted=wildlife>=13&&wildlife<=18?route[wildlife-13]:-1;
+          }
        }
        if(court32)wanted=Page==12?Row::MoonHome33:Page==1?(moon33?Row::Moon33:Row::Court32):Row::Atlas;
        int pick=Choices.Find(uint8(wanted));
@@ -350,13 +376,13 @@ void ALongqiXR::CheckMenu(int i){
  }
 #endif
  // Smoke: resume, voyage, river, world. Then first mountain, lake, snow.
- const bool down=Basic26?(i==23||i==48||i==55||i==62||i==68):(i==23||i==30||i==37||i==55||i==62);
+ const bool down=HornInput26?(i==23||i==48||i==55||i==62||i==68):(i==23||i==30||i==37||i==55||i==62);
  pc->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(TEXT("LongqiNeo_Left_Thumbstick_Y")),IE_Axis,down?-.95f:0.f,1));
  click(TEXT("LongqiNeo_Right_A_Click"),45);
  click(TEXT("LongqiNeo_Right_A_Click"),71);
- if(i==41||i==(Basic26?70:67))Snap(i);
+ if(i==41||i==(HornInput26?70:67))Snap(i);
  if(i==41&&(!Held||!Choices.IsValidIndex(Cursor)||Choices[Cursor]!=Row::Atlas))AnyFailed=true;
- if(i==(Basic26?70:67)&&(!Held||!Choices.IsValidIndex(Cursor)||Choices[Cursor]!=Row::Ice))AnyFailed=true;
+ if(i==(HornInput26?70:67)&&(!Held||!Choices.IsValidIndex(Cursor)||Choices[Cursor]!=Row::Ice))AnyFailed=true;
  if(i==69&&AnyFailed){
     UE_LOG(LogTemp,Error,TEXT("XR_MENU_TEST_FAILED page=%d cursor=%d held=%d"),Page,Cursor,Held);
     FPlatformMisc::RequestExit(false);

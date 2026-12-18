@@ -1,0 +1,28 @@
+clip=0 max_tail_step_m=0.0330288 neck_rad/m=0.079 bend_rad/m=0.079
+pass  basis, spacing and curvature
+clip=1 max_tail_step_m=0.190337 neck_rad/m=0.079 bend_rad/m=0.188225
+pass  basis, spacing and curvature
+clip=2 max_tail_step_m=0.284005 neck_rad/m=0.079 bend_rad/m=0.204
+pass  basis, spacing and curvature
+pass  lift is present during sidewinding
+clip=3 max_tail_step_m=0.215804 neck_rad/m=0.079 bend_rad/m=0.167857
+pass  basis, spacing and curvature
+clip=4 max_tail_step_m=0.249123 neck_rad/m=0.0637507 bend_rad/m=0.0678262
+pass  basis, spacing and curvature
+clip=5 max_tail_step_m=0.269494 neck_rad/m=0.079 bend_rad/m=0.204
+pass  basis, spacing and curvature
+pass  bank propagation
+clip=6 max_tail_step_m=0.382569 neck_rad/m=0.079 bend_rad/m=0.204
+pass  basis, spacing and curvature
+clip=7 max_tail_step_m=0.373387 neck_rad/m=0.0368255 bend_rad/m=0.188225
+pass  basis, spacing and curvature
+clip=8 max_tail_step_m=0.661631 neck_rad/m=0.079 bend_rad/m=0.171593
+pass  basis, spacing and curvature
+clip=9 max_tail_step_m=0.246968 neck_rad/m=0.079 bend_rad/m=0.204
+pass  basis, spacing and curvature
+pass  breach and dive span different media
+pass  flick has distal action only
+flick_peak_tip_deviation_m=10.4025
+blend_tail_step_m=1.28788
+pass  consecutive gait blending
+failures=0

@@ -1,0 +1,49 @@
+pass  reject invalid input
+pass  fractional tail extension
+pass  front and hind sockets invariant after tail extension
+pass  teleport recovery
+water_crossings_s=1.11667,2.95,4.79167
+pass  head, middle, tail enter separately
+pass  stationary and reverse
+
+route=0 max_length_error_m=7.32747e-15 max_basis_error=2.22045e-16 max_neck_rad/m=0.079 min_up_dot=0.999965
+pass  finite, fixed spacing, orthonormal, bend limits
+pass  no sudden joint frame flip
+pass  bounded history
+pass  tail runs onward while head returns
+30_vs_120Hz_end_pose_max_delta_m=0.172022
+pass  sample-rate drift below 1.5 m on final pose
+
+route=1 max_length_error_m=7.10543e-15 max_basis_error=2.22045e-16 max_neck_rad/m=0.079 min_up_dot=0.999792
+pass  finite, fixed spacing, orthonormal, bend limits
+pass  no sudden joint frame flip
+pass  bounded history
+30_vs_120Hz_end_pose_max_delta_m=0.172018
+pass  sample-rate drift below 1.5 m on final pose
+
+route=2 max_length_error_m=7.10543e-15 max_basis_error=2.22045e-16 max_neck_rad/m=0.0616316 min_up_dot=0.999822
+pass  finite, fixed spacing, orthonormal, bend limits
+pass  no sudden joint frame flip
+pass  bounded history
+turns=1.39797 tail_delta_at_launch_m=0.202654 after_0.3s_m=4.24925
+coil_peak_tail_mps=43.5125
+pass  tail-first winding speed on stock rig
+pass  coil holds and pays out without dropping tail
+30_vs_120Hz_end_pose_max_delta_m=0.0991461
+pass  sample-rate drift below 1.5 m on final pose
+
+route=3 max_length_error_m=1.39333e-14 max_basis_error=2.22045e-16 max_neck_rad/m=0.079 min_up_dot=0.999875
+pass  finite, fixed spacing, orthonormal, bend limits
+pass  no sudden joint frame flip
+pass  bounded history
+30_vs_120Hz_end_pose_max_delta_m=0.17796
+pass  sample-rate drift below 1.5 m on final pose
+
+route=4 max_length_error_m=1.40998e-14 max_basis_error=2.22045e-16 max_neck_rad/m=0.079 min_up_dot=0.999807
+pass  finite, fixed spacing, orthonormal, bend limits
+pass  no sudden joint frame flip
+pass  bounded history
+30_vs_120Hz_end_pose_max_delta_m=0.315421
+pass  sample-rate drift below 1.5 m on final pose
+
+failures=0

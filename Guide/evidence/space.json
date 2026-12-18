@@ -1,0 +1,10 @@
+{
+  "package": "com.longqi.jiuxiao.space",
+  "version": "1.0.25",
+  "code": 125,
+  "input_files": 17921,
+  "far_files": 17482,
+  "input_sha256": "b27b558dd15f7e83e4f87bcc622411cfae6f2d6a2a570a351d18479c7920c296",
+  "apk_bytes": 1851902169,
+  "apk_sha256": "c0f1f523bd100546b7b34c3c9859007bf9ab66527452beb2e14f7621a6c073ca"
+}

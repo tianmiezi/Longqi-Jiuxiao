@@ -2,8 +2,5 @@
 *.uasset binary
 *.umap binary
 *.bin binary
+*.pak binary
 *.png binary
-*.lqa binary
-*.lqx binary
-*.skin binary
-Content/XRFar/** binary

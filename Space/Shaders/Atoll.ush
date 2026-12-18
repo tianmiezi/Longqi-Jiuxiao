@@ -1,0 +1,26 @@
+// One static optical solution for limestones, reef organisms and sand.
+// Elevation channel is needed to distinguish shaded overhangs under a cap
+// from its fully exposed upper rim. Use oblique visibility for sides.
+float2 atoll=(p.xy-float2(17664.,-3578.))/float2(640.,256.);
+float2 atollEdge=min(atoll,1.-atoll);
+float atollFactor=smoothstep(.028,.113,min(atollEdge.x,atollEdge.y))*(1.-smoothstep(78.,154.,atollRange));
+[branch] if(atollFactor>.001){
+ float screenLod=clamp(log2(max(1.,atollRange*.039)),.0,2.6);
+ float4 cache=Texture2DSampleLevel(Bent,BentSampler,atoll,screenLod);
+ float top=cache.b*48.-48.;
+ float ao=cache.r;
+ float direct=cache.g;
+ float below=smoothstep(.22,1.56,top-p.z);
+ [branch] if(below>.083){
+    float2 sunMap=atoll-(p.z*float2(.371,.596))/float2(640.,256.);
+    float roof=Texture2DSampleLevel(Bent,BentSampler,sunMap,screenLod).a*48.-48.;
+    direct=lerp(direct,1.-smoothstep(.071,.879,roof-p.z),below);
+ }
+ // The sunward side of undercuts keeps a turquoise skylight. Deep pockets
+ // attenuate the backscatter first and then the green downwelling light.
+ float hemi=lerp(.19,1.,ao*ao)*lerp(1.,.52,below);
+ float3 ambient=(.32+.68*hemi)*float3(.238,.412,.514);
+ float3 sunbed=float3(1.378,1.135,.894)*direct*(.24+.76*ao);
+ float3 fieldLight=ambient+sunbed;
+ atollLight=lerp(float3(1.,1.,1.),fieldLight,atollFactor);
+}

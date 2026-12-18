@@ -26,14 +26,21 @@ void FJadeScenery::StreamLife21(const FVector& eye){
        if(!parent||!parent->Ready||!parent->Flora.IsValid())return false;
        const auto& box=parent->Flora->Bounds;
        const double h=FMath::Max(0.,FMath::Abs(box.Origin.Z*.01-eye.Z)-box.BoxExtent.Z*.01);
-       const double base=Tight?153.:214.-Grade22*12.;
+       const double base=Tight?153.:244.-Grade22*13.;
        return priority22(key)+h*h<FMath::Square(base+(present?49.:0.));
     }
     if(SkipSurface)return false;
-    return distance(key)<FMath::Square(present?137.:119.);
+    return distance(key)<FMath::Square(present?159.:133.);
  };
  const double pool=JadeField::Water(eye.X,eye.Y);
- const bool shallows=eye.Z-pool<106.||eye.Z<98.||FMath::Abs(eye.Z-540.)<111.||FMath::Abs(eye.Z-3336.)<114.;
+ const double agl=eye.Z-JadeField::Bed(eye.X,eye.Y);
+ // In brine the blue-channel transmission at 185 m is under ten percent.
+ // Detail gardens are in addition to the continuous outer shelf. Retain
+ // both through a breach. Use the same guard on upload and on traversal.
+ const bool saline25=Submerged&&pool<1.;
+ const double lifeRange25=saline25?(eye.Z< -99.?74.:103.)-Grade22*8.:
+     Submerged?128.-Grade22*7.:98.-Grade22*5.;
+ const bool shallows=(!SkipFoliage&&eye.Z<2470.&&agl<82.)||eye.Z-pool<106.||eye.Z<98.||FMath::Abs(eye.Z-540.)<111.||FMath::Abs(eye.Z-3336.)<114.;
  // Never kill a working proxy just to suppress it while crossing water.
  // Keep the command on the render thread by changing section visibility.
  int expired=0;
@@ -43,7 +50,7 @@ void FJadeScenery::StreamLife21(const FVector& eye){
     const bool wood=it.Key().X>50000;
     const bool keep=(wood||shallows)&&inRange(it.Key(),true);
     auto* mesh=area.Mesh.Get();
-    bool show=keep&&mesh&&(wood?(!Submerged&&distance(it.Key())<FMath::Square((area.Visible?143.75:128.)-Grade22*4.)):distance(it.Key())<FMath::Square(Submerged?114.-Grade22*5.:87.-Grade22*4.));
+    bool show=keep&&mesh&&(wood?(!Submerged&&distance(it.Key())<FMath::Square((area.Visible?143.75:128.)-Grade22*4.)):distance(it.Key())<FMath::Square(lifeRange25));
     if(show&&!wood){
        const auto& b=mesh->Bounds;
        show=FMath::Abs(eye.Z-b.Origin.Z*.01)<b.BoxExtent.Z*.01+(Submerged?151.:93.);
@@ -76,7 +83,7 @@ void FJadeScenery::StreamLife21(const FVector& eye){
     const int64 cost=int64(m.P.Num())*256+int64(m.I.Num())*16+10240;
     // Keep the old representation if all neighbouring cells are unusually
     // dense. Avoid races with the survey eviction budget.
-    if(cost+BioBytes21>(Tight?52ll:96ll)*1024*1024){
+    if(cost+BioBytes21>(Tight?52ll:146ll)*1024*1024){
        // Make room for a nearby tree tile before a distant preload.
        FIntPoint victim=FIntPoint::ZeroValue;double worst=priority22(key)+8100.;
        bool found=false;
@@ -88,7 +95,7 @@ void FJadeScenery::StreamLife21(const FVector& eye){
           if(auto* obj=old.Mesh.Get()){obj->ClearAllMeshSections();obj->DestroyComponent();}
           Life21.Remove(victim);Retry22.Add(victim,LifeFrames21+73);
        }
-       if(cost+BioBytes21>(Tight?52ll:96ll)*1024*1024){
+       if(cost+BioBytes21>(Tight?52ll:146ll)*1024*1024){
           ++Rejected22;Retry22.Add(key,LifeFrames21+(distance(key)<6400.?9:47));continue;
        }
     }
@@ -96,7 +103,7 @@ void FJadeScenery::StreamLife21(const FVector& eye){
     auto* obj=m.Build(Owner.Get(),Anchor,wood?Grove:Grotto);
     slot.Mesh=obj;slot.Cost=cost;
     if(wood)FreshTree21=true;
-    slot.Visible=wood?(!Submerged&&distance(key)<FMath::Square(128.-Grade22*4.)):distance(key)<FMath::Square(Submerged?114.-Grade22*5.:87.-Grade22*4.);
+    slot.Visible=wood?(!Submerged&&distance(key)<FMath::Square(128.-Grade22*4.)):distance(key)<FMath::Square(lifeRange25);
     if(wood&&slot.Visible)++TreeSwaps22;
     if(!slot.Visible)obj->SetMeshSectionVisible(0,false);
     slot.FullTrees25=model->FullTrees25;
@@ -119,8 +126,8 @@ void FJadeScenery::StreamLife21(const FVector& eye){
           ++reachCount23;farFish23+=pair.Value.WideFish23;farPlants23+=pair.Value.WidePlants23;farReef23+=pair.Value.WideFans23;
        }
     }
-    UE_LOG(LogTemp,Display,TEXT("XR_REACH23 f=%d visiblePages=%d fish=%d grass=%d fans=%d depthGate=%d range=%d"),
-      LifeFrames21,reachCount23,farFish23,farPlants23,farReef23,Submerged?388:237,Submerged?436:293);
+    UE_LOG(LogTemp,Display,TEXT("XR_REACH23 f=%d visiblePages=%d fish=%d grass=%d fans=%d depthGateMax=%d range=%d"),
+      LifeFrames21,reachCount23,farFish23,farPlants23,farReef23,Submerged?321:201,Submerged?(eye.Z<1.?(eye.Z< -99.?197:263)-Grade22*26:426-Grade22*48):289-Grade22*49);
     UE_LOG(LogTemp,Display,TEXT("XR_LIFE21 f=%d trees=%d fish=%d fronds=%d fans=%d stones=%d bytes=%lld peak=%lld swaps=%d retries=%d grade=%d"),
       LifeFrames21,trees,fish,plants,coral,cobbles,BioBytes21,MaxBio21,TreeSwaps22,Rejected22,Grade22);
  }
@@ -130,7 +137,7 @@ void FJadeScenery::StreamLife21(const FVector& eye){
  const auto admit=[&](FIntPoint key){
     if(!Life21.Contains(key)&&!Retry22.Contains(key)&&!Growing21.Contains(key)&&inRange(key,false))todo.Add(key);
  };
- if(!Submerged&&eye.Z<2730.){
+ if((!Submerged||pool-eye.Z<21.)&&eye.Z<2730.){
     FIntPoint cell(FMath::FloorToInt(eye.X/288.)+100000,FMath::FloorToInt(eye.Y/288.));
     for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)admit(cell+FIntPoint(i,j));
  }
@@ -141,8 +148,9 @@ void FJadeScenery::StreamLife21(const FVector& eye){
  todo.Sort([&](FIntPoint a,FIntPoint b){return priority22(a)>priority22(b);});
  while(!todo.IsEmpty()&&Growing21.Num()<2){
     const FIntPoint key=todo.Pop(EAllowShrinking::No);
-    Growing21.Add(key,Async(EAsyncExecution::ThreadPool,[key](){
-       return key.X>50000?Pools21::Land(FIntPoint(key.X-100000,key.Y)):Pools21::Pool(key);
+    const bool plant=!Compact&&!SkipFoliage&&!Tight;
+    Growing21.Add(key,Async(EAsyncExecution::ThreadPool,[key,plant](){
+       return key.X>50000?Pools21::Land(FIntPoint(key.X-100000,key.Y)):Pools21::Pool(key,plant);
     }));
  }
 }

@@ -1,0 +1,10 @@
+{
+  "package": "com.longqi.jiuxiao.complete",
+  "version": "0.34",
+  "code": 34,
+  "input_files": 17904,
+  "far_files": 17482,
+  "input_sha256": "a5b5614aa9078e38f5c4bc11abc86bbfb83853baf56a1c3a949b6ff7287db3dc",
+  "apk_bytes": 1706267957,
+  "apk_sha256": "42c9741c827c4dbf284c8766fd88e365775a60d117ca87632eb3a8ac5f7d50af"
+}

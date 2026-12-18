@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "platform": "emulator",
+  "build": "1.0.24",
+  "route": "full-loop",
+  "target_hz": 60.0,
+  "budget_ms": 16.66667,
+  "sha256": "75e8e7c2e75a313876b09999c74a1696c8b11063b8a4243e54e005ab3c7df605",
+  "total": {
+    "n": 11209,
+    "seconds": 190.165,
+    "fps": 58.944,
+    "p50_ms": 16.7894,
+    "p95_ms": 18.7717,
+    "p99_ms": 25.426,
+    "max_ms": 133.7248,
+    "over_budget": 6991,
+    "over_two_periods": 15,
+    "over_100ms": 1,
+    "short_sample": false
+  },
+  "segments": {
+    "Orbit": {
+      "n": 1078,
+      "seconds": 18.0128,
+      "fps": 59.846,
+      "p50_ms": 16.7292,
+      "p95_ms": 17.3116,
+      "p99_ms": 18.4718,
+      "max_ms": 33.3801,
+      "over_budget": 635,
+      "over_two_periods": 1,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Restart": {
+      "n": 1,
+      "seconds": 0.1337,
+      "fps": 7.478,
+      "p50_ms": 133.7248,
+      "p95_ms": 133.7248,
+      "p99_ms": 133.7248,
+      "max_ms": 133.7248,
+      "over_budget": 1,
+      "over_two_periods": 1,
+      "over_100ms": 1,
+      "short_sample": true
+    },
+    "Launch": {
+      "n": 645,
+      "seconds": 11.0937,
+      "fps": 58.141,
+      "p50_ms": 16.8224,
+      "p95_ms": 20.9527,
+      "p99_ms": 28.8374,
+      "max_ms": 32.6491,
+      "over_budget": 398,
+      "over_two_periods": 0,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Pools": {
+      "n": 796,
+      "seconds": 13.3836,
+      "fps": 59.476,
+      "p50_ms": 16.7623,
+      "p95_ms": 17.5292,
+      "p99_ms": 21.8036,
+      "max_ms": 32.6091,
+      "over_budget": 475,
+      "over_two_periods": 0,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Lake": {
+      "n": 584,
+      "seconds": 9.8647,
+      "fps": 59.201,
+      "p50_ms": 16.7835,
+      "p95_ms": 17.8278,
+      "p99_ms": 24.3792,
+      "max_ms": 33.4259,
+      "over_budget": 356,
+      "over_two_periods": 1,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Dive": {
+      "n": 37,
+      "seconds": 0.6173,
+      "fps": 59.934,
+      "p50_ms": 16.7928,
+      "p95_ms": 17.3745,
+      "p99_ms": 21.4824,
+      "max_ms": 23.4247,
+      "over_budget": 22,
+      "over_two_periods": 0,
+      "over_100ms": 0,
+      "short_sample": true
+    },
+    "Underwater": {
+      "n": 1440,
+      "seconds": 24.5776,
+      "fps": 58.59,
+      "p50_ms": 16.809,
+      "p95_ms": 19.7022,
+      "p99_ms": 27.3191,
+      "max_ms": 34.0481,
+      "over_budget": 919,
+      "over_two_periods": 2,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Breach": {
+      "n": 156,
+      "seconds": 2.6561,
+      "fps": 58.734,
+      "p50_ms": 16.9026,
+      "p95_ms": 18.4245,
+      "p99_ms": 26.0704,
+      "max_ms": 38.8195,
+      "over_budget": 97,
+      "over_two_periods": 1,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Island": {
+      "n": 1685,
+      "seconds": 28.7347,
+      "fps": 58.64,
+      "p50_ms": 16.8306,
+      "p95_ms": 19.0706,
+      "p99_ms": 29.233,
+      "max_ms": 35.0142,
+      "over_budget": 1069,
+      "over_two_periods": 7,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Cloud": {
+      "n": 978,
+      "seconds": 16.4352,
+      "fps": 59.506,
+      "p50_ms": 16.8004,
+      "p95_ms": 18.0669,
+      "p99_ms": 21.8715,
+      "max_ms": 31.3064,
+      "over_budget": 612,
+      "over_two_periods": 0,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Ascent": {
+      "n": 52,
+      "seconds": 0.8662,
+      "fps": 60.035,
+      "p50_ms": 16.7801,
+      "p95_ms": 17.1124,
+      "p99_ms": 17.4814,
+      "max_ms": 17.6807,
+      "over_budget": 31,
+      "over_two_periods": 0,
+      "over_100ms": 0,
+      "short_sample": true
+    },
+    "Stratosphere": {
+      "n": 866,
+      "seconds": 14.5321,
+      "fps": 59.592,
+      "p50_ms": 16.7662,
+      "p95_ms": 18.0398,
+      "p99_ms": 20.5057,
+      "max_ms": 35.4542,
+      "over_budget": 507,
+      "over_two_periods": 1,
+      "over_100ms": 0,
+      "short_sample": false
+    },
+    "Insertion": {
+      "n": 2891,
+      "seconds": 49.2573,
+      "fps": 58.692,
+      "p50_ms": 16.7911,
+      "p95_ms": 19.2026,
+      "p99_ms": 22.5889,
+      "max_ms": 34.214,
+      "over_budget": 1869,
+      "over_two_periods": 1,
+      "over_100ms": 0,
+      "short_sample": false
+    }
+  },
+  "largest_intervals": [
+    {
+      "row": 1080,
+      "at_s": 18.0128,
+      "dt_ms": 133.7248,
+      "segment": "Restart",
+      "before": "Orbit",
+      "after": "Launch"
+    },
+    {
+      "row": 4583,
+      "at_s": 77.6835,
+      "dt_ms": 38.8195,
+      "segment": "Breach",
+      "before": "Underwater",
+      "after": "Breach"
+    },
+    {
+      "row": 8223,
+      "at_s": 139.2478,
+      "dt_ms": 35.4542,
+      "segment": "Stratosphere",
+      "before": "Stratosphere",
+      "after": "Stratosphere"
+    },
+    {
+      "row": 5065,
+      "at_s": 85.8982,
+      "dt_ms": 35.0142,
+      "segment": "Island",
+      "before": "Island",
+      "after": "Island"
+    },
+    {
+      "row": 4877,
+      "at_s": 82.641,
+      "dt_ms": 34.4269,
+      "segment": "Island",
+      "before": "Island",
+      "after": "Island"
+    },
+    {
+      "row": 8677,
+      "at_s": 147.0093,
+      "dt_ms": 34.214,
+      "segment": "Insertion",
+      "before": "Insertion",
+      "after": "Insertion"
+    },
+    {
+      "row": 4421,
+      "at_s": 74.8761,
+      "dt_ms": 34.0481,
+      "segment": "Underwater",
+      "before": "Underwater",
+      "after": "Underwater"
+    },
+    {
+      "row": 5275,
+      "at_s": 89.4415,
+      "dt_ms": 33.954,
+      "segment": "Island",
+      "before": "Island",
+      "after": "Island"
+    }
+  ]
+}

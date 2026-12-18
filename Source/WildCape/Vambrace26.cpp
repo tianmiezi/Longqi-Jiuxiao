@@ -519,7 +519,7 @@ struct FVambrace26 {
  }
 };
 void ALongqiXR::InitGloves26(){
- if(!Basic26||Gloves26||Empty)return;
+ if(!HornInput26||Gloves26||Empty)return;
  auto* body=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/XRKit/M_Vambrace26.M_Vambrace26"));
  if(!body){UE_LOG(LogTemp,Error,TEXT("XR_GRIP26 material missing"));AnyFailed=true;return;}
  Jade26=UMaterialInstanceDynamic::Create(body,this);

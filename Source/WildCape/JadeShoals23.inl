@@ -6,6 +6,7 @@ void Bait(FBrush& b,FVector position,double size,double yaw,int seed,bool silver
  const FVector axis=Dir(yaw),lateral=Z^axis;
  auto place=[&](double x,double y,double z,FLinearColor c){
     const int index=V(b,position+size*(axis*x+lateral*y+Z*z),c,10.+yaw,seed*4.+.49-x);
+    b.C[index].A=255;
     if(!b.SwimXY.Num())b.SwimXY.SetNumZeroed(index+1);
     b.SwimXY[index]=FVector2D(x*size*100.,y*size*100.);
     return index;
@@ -110,8 +111,9 @@ void Range(FJadeChunk& tile,FIntPoint key){
           }
           tile.WideFans23++;
        }
-    }else if(!ice&&wet<127.){
-       for(int k=0;k<9;k++){
+    }else if(!ice&&wet<(ocean?127.:83.)){
+       // Reeds thin in the darker parts of inland basins.
+       for(int k=0;k<(ocean||wet<25.?9:5);k++){
           auto guide=Dir(a+k*2.4);
           const FVector across=Z^guide;
           const auto foot=root+guide*(.156*h*k)-Z*(.11*k);
@@ -127,7 +129,7 @@ void Range(FJadeChunk& tile,FIntPoint key){
     }
     oceanSites+=ocean?1:0;
  }
- for(int i=0;i<(oceanSites>4?13:9);i++){
+ for(int i=0;i<(oceanSites>4?13:6);i++){
     const double x=o.X+16.+256.*rand(),y=o.Y+16.+256.*rand();
     const auto s=Site(x,y);
     const double room=s.Pool-s.Floor;

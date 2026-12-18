@@ -11,6 +11,10 @@ struct FJadeLandmark {
  float Radius=0.;
  int32 Kind=0,Index[2]{},Vertices[2]{},Offset[2]{},Slot=-1;
  TWeakObjectPtr<UProceduralMeshComponent> Section,Glint;
+ bool LargeIce()const{return Kind==2&&Vertices[0]>12000;}
+ uint32 PlateId=0;
+ FString PlateName(int pass)const;
+ void Decode(const TArray<uint8>& data,int tier,bool mirror,Jade::FBrush& mesh)const;
 };
 struct FJadeChunk {
  Jade::FBrush Soil,Sea,Flora,Reef[3],Sites22[4];
@@ -73,8 +77,13 @@ struct FJadeScenery {
  TArray<FJadeLandmark> Sectors;
  TArray<TWeakObjectPtr<UProceduralMeshComponent>> Outcrops;
  TArray<TWeakObjectPtr<UProceduralMeshComponent>> WaterLevel;
+ int32 FirstTributary=MAX_int32;
  bool WasUnder=false,Submerged=false;
  bool LoadFeatures();
+ int IceSector=INDEX_NONE,VisibleIce=INDEX_NONE,VisibleMirror=INDEX_NONE;
+ TWeakObjectPtr<class UStaticMeshComponent> IceBuffers[4];
+ void PrepareIce();
+ void ShowIce(int face,int mirror,const FVector& eye);
  void UpdateFeatures(const FVector& eye,bool under);
  void Rivers();
  void UpdateLandscape(const FVector& eye,bool under);
@@ -102,6 +111,9 @@ struct FJadeScenery {
  int32 LastUpload21=-1;
  FVector LastCullEye21=FVector::ZeroVector;
  FRideBudget22 FlightBudget22;
+#if !UE_BUILD_SHIPPING
+ bool SkipWeatherQA=false,FreezeWeatherQA=false;
+#endif
  int Grade22=0,Applied22=-1;
  FVector Prediction22=FVector::ZeroVector;
  TMap<FIntPoint,int32> Retry22;
@@ -122,6 +134,8 @@ struct FJadeScenery {
  double GateX=0.,LastFx=0.,NormalTime=0.;
  bool Compact=false,Born=false,PassageRoute=false,Atlas=false,Complete=false,SkipFoliage=false,SkipSurface=false,SkipDragon=false,SkipFX=false;
  bool SurveyMode=false,Near=true,OpenWater=false,HideSky=false;
+ // Only armed on in-place atlas travel, consumed on the next render.
+ int32 ArrivalStop=-1;
  int32 Crowns=0,Triangles=0,Hits=0,Misses=0;
  int64 Reads=0,ActiveBytes=0,HighWater=0;
  FIntPoint CurrentCell=FIntPoint(-1000,-1000);

@@ -110,11 +110,12 @@ enum ERow : uint8 {
  MapNote27=105, Moon33=105,
  WildSites27=106, Stag27=107,
  Whale27=120, Pod27=121, FaunaTip27=122, Sight27=123,
+ Grove=124,
  Turtle28=125, Manta28=126, Egret28=127,
- MoonHome33=128, MoonPlain33, MoonGorge33, MoonBasin33, MoonCliff33,
- MoonCrater33, MoonWest33, MoonFar33, MoonClaw33,
  // The live title/landing buttons use tall cells 108..119. Reuse the
  // retired single-height variants for the pace menu in the same atlas.
+ MoonHome33=128, MoonPlain33, MoonGorge33, MoonBasin33, MoonCliff33,
+ MoonCrater33, MoonWest33, MoonFar33, MoonClaw33,
  PaceTitle31=98, PaceSlow31=99, PaceMedium31=100, PaceFast31=101, PaceNote31=102,
 };
 }

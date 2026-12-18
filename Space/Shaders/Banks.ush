@@ -1,0 +1,44 @@
+float3 offset=(P-Eye)*.01;
+float r=length(offset);
+float3 v=normalize(offset);
+float3 origin=Eye*.01;
+float h=(origin.z-Deck.x)/Deck.y;
+float3 sun=normalize(Sun);
+float mu=saturate(dot(v,sun));
+float height=.682+.318*smoothstep(1120.,3010.,origin.z);
+float fade=(1.-smoothstep(11200.,14970.,origin.z))*(1.-Zone.x)*height;
+float3 mist=float3(.435,.591,.746);
+float3 key=float3(1.,.924,.817);
+
+ // Different lobes in adjacent cells. Modulate in world metres
+ // so both eyes see the same edge and it does not swim with the head.
+ float2 cell=floor(Data*4.);
+ float2 tile=Data*4.-cell;
+ float2 warp=float2(sin(9.31*tile.y+cell.x*5.1+cell.y*2.4),cos(tile.x*12.4+cell.y*4.2+cell.x*1.9));
+ float2 advected=clamp(tile+warp*(tile*(1.-tile))*.088,.003,.997);
+ float4 cloud=Texture2DSample(Anvil,AnvilSampler,(cell+advected)*.25);
+ // Reconstruct the interpolated local normal in full precision.
+ float2 axis=Tint.rb*2.-1.;
+ float3 bankN=normalize(float3(axis,min(0.,abs(axis.x)+abs(axis.y)-1.)));
+ float facing=abs(dot(bankN,v));
+ float side=.5+.5*dot(normalize(float2(-axis.y,axis.x)),sun.xy);
+ float2 edge=abs(frac(Data*float2(4.,4.))-.5);
+ float feather=1.-smoothstep(.432,.492,max(edge.x,edge.y));
+ float alpha=cloud.r;
+ float illuminated=lerp(cloud.g,cloud.b,smoothstep(.219,.77,side))/max(alpha,.045);
+ float dome=cloud.a/max(alpha,.045);
+ float3 color=float3(.081,.149,.251)*(.676+.67*dome)+key*(.612*illuminated+.228*dome+.027);
+ color+=key*pow(mu,8.)*(.135+.278*illuminated);
+ color+=float3(.192,.202,.193)*pow(mu,16.)*(1.-smoothstep(.28,.95,alpha));
+ color*=lerp(float3(.812,.876,1.),float3(1.06,1.04,1.),smoothstep(.16,.842,dome));
+ float d=r/Deck.y;
+ float air=1.-exp2(-.154*d);
+ color=lerp(color,mist,air*.776);
+ float horizon=feather*smoothstep(.208,.588,facing)*smoothstep(.193,.61,d)*(1.-smoothstep(.485,.879,abs(v.z)));
+ float tower=smoothstep(.22,.85,Tint.g);
+ float above=1.-smoothstep(1.06+.68*tower,2.34+.53*tower,h);
+ horizon*=1.-.81*(1.-smoothstep(.039,.27,v.z))*(1.-smoothstep(.0,.62,h))*smoothstep(1.74,7.17,d);
+ float clear=smoothstep(-.191,.095,-v.z-Bridge.y)*(1.-smoothstep(.34,.62,Bridge.x));
+ float curved=lerp(1.,clear,smoothstep(.073,.43,Bridge.x));
+ float transition=smoothstep(1640.,2670.,origin.z)*(1.-smoothstep(7520.+2840.*tower,10320.+3960.*tower,origin.z));
+ return float4(color,transition*(.35+.433*tower)*alpha*horizon*fade*above*(1.-air*.29)*curved);

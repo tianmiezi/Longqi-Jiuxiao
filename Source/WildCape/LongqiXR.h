@@ -76,16 +76,16 @@ private:
  void DrawCabin();
  void OpenCabin();
  void DoCabinInput(APlayerController* pc);
- // Neo3's movement-only profile. The desktop and PCVR retain their own controls.
- bool Basic26=false,PairOwns26=false,GripDemo26=false;
+ // Independent hand, controller and automatic profiles for Space.
+ bool HornInput26=false,PairOwns26=false,GripDemo26=false;
  int32 LastCapture26=-1;
- double ControllerWindow26=.0,PausePalm26=.0;
+ double ControllerWindow26=.0,PausePalm26=.0,MissingPair26=.0;
  int32 InputMode27=0,GesturePace31=0;
  void SetGesturePace31(int32 value);
  bool PalmLatch27=false,MenuPinch27=false,MenuTap27=false;
  double PalmReset27=.0,PitchGuide27=.0,PitchRate27=.0;
- bool HandsOnly27()const{return Basic26&&InputMode27==1;}
- bool PadsOnly27()const{return Basic26&&InputMode27==2;}
+ bool HandsOnly27()const{return HornInput26&&InputMode27==1;}
+ bool PadsOnly27()const{return HornInput26&&InputMode27==2;}
  void FlightSource27(int32 value);
  void ProjectMenu27();
  void MenuMode27(int page);
@@ -110,6 +110,13 @@ private:
  void DrawGloves26(double dt);
  void ForgetClasp26();
  void DriveGloves26(double dt,bool engaged);
+#if PLATFORM_ANDROID && !UE_BUILD_SHIPPING
+ // Only for the emulator's explicit playback test.
+ bool CabinProof=false,VisitProof=false;
+ double ProofLastAt=0.,ProofSeconds=0.,ProofPageAt=0.;
+ int32 ProofStep=-1;
+ void ReplayCabinHands();
+#endif
  bool CheckClasp26();
 #if WITH_EDITOR
  void SampleDemo26();

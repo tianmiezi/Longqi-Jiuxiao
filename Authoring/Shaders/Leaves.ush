@@ -1,9 +1,0 @@
-[branch]if(Data.x>5.8){
- float metres=length(P-Eye)*.01;
- // Keep the permanent horizon out of nearby depth and alpha coverage.
- return metres<4430.||metres>19600.?float3(.0,.0,-24000.):float3(0.,0.,0.);
-}
-[branch]if(Data.x>3.8||dot(P-Eye,P-Eye)>2700000000.)return 0.;
-float swing=sin(P.x*.00027+P.y*.00052+1.127*T)+.41*sin(.00089*P.y+1.989*T);
-float amount=step(.001,Data.x)*(1.-frac(Data.y*4.));
-return float3(6.4,8.1,0.)*amount*amount*swing*lerp(1.,.314,step(1.86,Data.x));

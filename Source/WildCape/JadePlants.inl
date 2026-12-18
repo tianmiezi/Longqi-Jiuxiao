@@ -158,7 +158,7 @@ void PlantCell(FJadeChunk& chunk,FIntPoint key,bool compact,bool far,TArray<FVec
        continue;
     }
     if(above<2.68)continue;
-    if(choice>forest*(meadow?.56:1.35)||forest<.036)continue;
+    if(choice>forest*(meadow?.74:1.43)||forest<.036)continue;
     const double sun=Island()?.55+.39*patch:.91+.09*patch;
     int type=(z>1220.||slope>.66||patch<.21)?(choice<.28?5:2):(patch>.53?0:1);
     if(!Island()&&z<169.&&x<1060.){
@@ -183,7 +183,7 @@ void PlantCell(FJadeChunk& chunk,FIntPoint key,bool compact,bool far,TArray<FVec
     const double slot23=double((seed23>>9)&65535u)*(1./65536.);
     if(Island()){
        const double inside25=Ease(.16,.61,forest);
-       const double trim25=.279+.245*Ease(.38,.94,forest)+.092*(1.-inside25);
+       const double trim25=.112+.151*Ease(.38,.94,forest)+.033*(1.-inside25);
        if(slot23<trim25*(size>=37.5?.576:1.))continue;
     }
     if(canopyBake)canopyBake->Emplace(float(x),float(y),float(root.Z),float(size+type*100.));

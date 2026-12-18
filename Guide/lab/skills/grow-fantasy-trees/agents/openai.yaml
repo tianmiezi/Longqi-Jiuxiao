@@ -1,0 +1,4 @@
+interface:
+  display_name: "幻想树木生成与烘焙"
+  short_description: "从生境与植物取样出发，生成原创树木、烘焙低模并检查多视角轮廓"
+  default_prompt: "请用 $grow-fantasy-trees 为我设计一株适合目标环境的树，生成概念图、可复现的三维模型与低模烘焙检查结果。"

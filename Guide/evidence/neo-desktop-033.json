@@ -1,0 +1,105 @@
+{
+  "backend": "Unreal 5.7.4 Win64 ES3.1 D3D12 -emulatestereo 1920x960, -nohmd -NoSound -XRSurvey, no frame capture, fixed 36 Hz game time, elapsed intervals measured with FPlatformTime::Seconds, no HMD",
+  "tests": [
+    {
+      "test": "SeaBench33",
+      "intervals": 364,
+      "first_ms": 3.5781,
+      "sim_sec": 10.14,
+      "elapsed_ms": 1273.11,
+      "all": {
+        "p50_ms": 3.4074,
+        "p95_ms": 4.4535,
+        "p99_ms": 5.0166,
+        "max_ms": 10.5242,
+        "frame_max": 8,
+        "over100": 0,
+        "over500": 0
+      },
+      "after_first_2s_of_game": {
+        "p50_ms": 3.4027,
+        "p95_ms": 4.4226,
+        "p99_ms": 4.9001,
+        "max_ms": 5.2852,
+        "frame_max": 283,
+        "over100": 0,
+        "over500": 0
+      }
+    },
+    {
+      "test": "CourtBench33",
+      "intervals": 432,
+      "first_ms": 3.9947,
+      "sim_sec": 12.03,
+      "elapsed_ms": 1492.62,
+      "all": {
+        "p50_ms": 3.4027,
+        "p95_ms": 4.9795,
+        "p99_ms": 8.1826,
+        "max_ms": 12.2121,
+        "frame_max": 83,
+        "over100": 0,
+        "over500": 0
+      },
+      "after_first_2s_of_game": {
+        "p50_ms": 3.3751,
+        "p95_ms": 4.5281,
+        "p99_ms": 4.8787,
+        "max_ms": 12.2121,
+        "frame_max": 11,
+        "over100": 0,
+        "over500": 0
+      }
+    },
+    {
+      "test": "MoonBench33",
+      "intervals": 645,
+      "first_ms": 2.7974,
+      "sim_sec": 17.94,
+      "elapsed_ms": 1799.75,
+      "all": {
+        "p50_ms": 2.669,
+        "p95_ms": 4.5223,
+        "p99_ms": 5.8361,
+        "max_ms": 9.6902,
+        "frame_max": 8,
+        "over100": 0,
+        "over500": 0
+      },
+      "after_first_2s_of_game": {
+        "p50_ms": 2.5995,
+        "p95_ms": 3.4531,
+        "p99_ms": 3.7125,
+        "max_ms": 4.6928,
+        "frame_max": 388,
+        "over100": 0,
+        "over500": 0
+      }
+    },
+    {
+      "test": "LimbBench33",
+      "intervals": 398,
+      "first_ms": 3.1341,
+      "sim_sec": 11.08,
+      "elapsed_ms": 1485.51,
+      "all": {
+        "p50_ms": 3.6412,
+        "p95_ms": 4.4583,
+        "p99_ms": 5.5642,
+        "max_ms": 9.7714,
+        "frame_max": 8,
+        "over100": 0,
+        "over500": 0
+      },
+      "after_first_2s_of_game": {
+        "p50_ms": 3.6483,
+        "p95_ms": 4.3976,
+        "p99_ms": 4.6068,
+        "max_ms": 5.4361,
+        "frame_max": 40,
+        "over100": 0,
+        "over500": 0
+      }
+    }
+  ]
+}

@@ -1,4 +1,0 @@
-// The broad grid was tucked underneath the local grid to hide its seams.
-// Recover only that grid in flight. Skirt is the measured vertical bias in m/255.
-float k=step(7.,Data.y)*smoothstep(272000.,451000.,Eye.z);
-return float3(0.,0.,25500.*Skirt*k);

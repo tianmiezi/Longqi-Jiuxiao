@@ -1,0 +1,63 @@
+// The PC island stores a 25 m facies sample at the centre of each survey bin.
+// Keep the registered geology even where the low polygon terrain lost its ridges.
+// Differentiate the continuous coordinates outside branches to stabilize stereo.
+float3 stoneAxis=float3(.8112*p.x+.5673*p.y+.1427*p.z,
+                         -.5809*p.x+.8057*p.y+.1137*p.z,
+                         -.0503*p.x-.1753*p.y+.9832*p.z);
+float3 stoneN=float3(dot(facet,float3(.8112,.5673,.1427)),
+                     dot(facet,float3(-.5809,.8057,.1137)),
+                     dot(facet,float3(-.0503,-.1753,.9832)));
+float3 orient2=stoneN*stoneN;orient2*=orient2;
+float3 orient=orient2/max(.0001,orient2.x+orient2.y+orient2.z);
+float footprint=max(.018,max(length(ddx(delta)),length(ddy(delta))));
+float3 geological=color;
+float rockBand=saturate(max(cliff,1.57*(1.-facet.z)));
+float originalWet=saturate(wet+Zone.x);
+[branch] if(world>.5 && wet<.92 && d<19400.){
+ float2 chart=(p.xy*.04+float2(1280.5,960.5))/float2(2561.,1921.);
+ float4 formation=Texture2DSampleLevel(Facies,FaciesSampler,clamp(chart,.0005,.9995),0.);
+ float steep=smoothstep(.074,.454,1.-facet.z);
+ float expose=smoothstep(.39,.855,.75*formation.g+.29*steep+.10*cliff);
+ rockBand=saturate(.63*rockBand+.66*steep+.57*expose+.15*smoothstep(1480.,2570.,p.z));
+ float frost=saturate(snow+.19*ice*expose);
+ float fadeRock=(1.-smoothstep(8770.,19400.,d))*(1.-originalWet);
+ float skylight=formation.a;
+ float rockWeight=rockBand*fadeRock;
+ [branch] if(rockWeight>.018 || frost>.02){
+   float3 p0=stoneAxis*float3(.00147,.001615,.00176);
+   float lod0=clamp(log2(6.5*footprint),.0,10.);
+   float4 layers=Texture2DSampleLevel(Slate,SlateSampler,p0.yz,lod0)*orient.x+
+                 Texture2DSampleLevel(Slate,SlateSampler,p0.xz,lod0)*orient.y+
+                 Texture2DSampleLevel(Slate,SlateSampler,p0.xy,lod0)*orient.z;
+   float4 chip=layers;
+   float2 st=float2(stoneAxis.x+.476*stoneAxis.y,stoneAxis.z-.168*stoneAxis.y);
+   [branch] if(d<9600.-Budget.x*4300.){
+      float2 uv=st*float2(.00631,.00832)+.107*(layers.gb-.5);
+      chip=lerp(layers,Texture2DSampleLevel(Slate,SlateSampler,uv,min(11.,lod0+2.06)),1.-smoothstep(3200.,9600.-Budget.x*4300.,d));
+   }
+   float quartz=smoothstep(.18,.77,formation.r+.47*(layers.g-.48)+.28*(chip.g-.48));
+   float ledge=clamp(1.+1.54*(layers.r-.49)+.73*(chip.r-.49)-.32*(chip.a-.21),.43,1.73);
+   float seam=smoothstep(.23,.81,chip.a*.74+layers.a*.57+.23*layers.b);
+   float moss=saturate(formation.b*(1.-steep)*1.41);
+   float3 hue=lerp(float3(.078,.092,.107),float3(.226,.232,.241),quartz);
+   hue*=lerp(float3(1.152,1.05,.91),float3(.695,.853,.952),saturate(.82*formation.b+.53*seam));
+   hue=lerp(hue,hue*float3(.666,.845,.434),moss*.56);
+   float castLight=saturate(.74*direct+.26*saturate(dot(facet,rangesun)));
+   float3 irradiance=float3(.185,.266,.369)*(.43+.69*skylight)+float3(1.49,1.233,.91)*castLight;
+   float3 outcrop=hue*irradiance*ledge*(1.-.26*seam);
+   // Retain broad continent-scale lighting and the shadow of moving clouds.
+   float energy=clamp(dot(color,float3(.2126,.7152,.0722))/(.044+.142*castLight),.53,1.39);
+   outcrop*=.62+.38*energy;
+   float3 rockBase=lerp(color,outcrop,.69*rockWeight*(1.-.84*frost));
+   float snowEdge=smoothstep(.095,.915,frost+.216*(layers.g-.47)+.16*facet.z-.26*seam);
+   [branch] if(frost>.014){
+     float4 belt=Texture2DSampleLevel(Firn,FirnSampler,st*.00381+.065*layers.gb,clamp(log2(7.9*footprint),0.,10.));
+     float cleavage=saturate(.88*belt.b+.58*seam+.23*chip.a);
+     float3 rind=lerp(float3(.91,.977,1.),float3(.215,.461,.628),cleavage);
+     float3 snowLit=rind*(float3(.322,.444,.617)*(.51+.53*skylight)+float3(1.,.879,.673)*castLight);
+     rockBase=lerp(rockBase,snowLit*(.62+.61*belt.r+.19*belt.g),.68*snowEdge*fadeRock);
+   }
+   geological=rockBase;
+ }
+ color=geological;
+}

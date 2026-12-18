@@ -1,0 +1,34 @@
+{
+  "space": {
+    "name": "Longqi-Space-1.0.24-arm64.apk",
+    "package": "com.longqi.jiuxiao.space",
+    "version": "1.0.24",
+    "version_code": 124,
+    "bytes": 1851895089,
+    "sha256": "a067251a02da7a86d567fecc2b4e24318192286fd96ba9a31662228c4e2e0271",
+    "scheme_v2_verified": true,
+    "certificate_sha256": "4beb7cd59e9c7d894d3a0684eb83132a91355b09e37157935e383dff3fb00175",
+    "development": true,
+    "abi": "arm64-v8a",
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "previous_version": "1.0.21",
+    "previous_signature_matches": true
+  },
+  "neo": {
+    "name": "Longqi-Complete-arm64.apk",
+    "package": "com.longqi.jiuxiao.complete",
+    "version": "0.34",
+    "version_code": 34,
+    "bytes": 1706267957,
+    "sha256": "42c9741c827c4dbf284c8766fd88e365775a60d117ca87632eb3a8ac5f7d50af",
+    "scheme_v2_verified": true,
+    "certificate_sha256": "dc2334df4a5ecaf8eb5fc9e9cdefc877c4b5dab5562e9cb35bc12c5c65acd082",
+    "development": true,
+    "abi": "arm64-v8a",
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "previous_version": "0.30",
+    "previous_signature_matches": true
+  }
+}

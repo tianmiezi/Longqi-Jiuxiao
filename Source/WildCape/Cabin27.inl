@@ -49,7 +49,7 @@ void ALongqiXR::ProjectMenu27(){
  case 5:
     title=Row::MapTwo27;tip=Row::Pick27;
     for(int k=Row::Reeds;k<=Row::Coral;++k)add(k);
-    add(Row::Offshore);add(Row::Space);add(Row::WildSites27);
+    add(Row::Grove);add(Row::Offshore);add(Row::Space);add(Row::WildSites27);
     add(Row::Return);break;
  case 10:
     title=Row::Sight27;tip=Row::FaunaTip27;
@@ -125,8 +125,10 @@ void ALongqiXR::ProjectMenu27(){
        static_assert(UE_ARRAY_COUNT(cells)==Row::MoonClaw33-Row::MoonHome33+1);
        glyph=cells[glyph-Row::MoonHome33];
     }
-    const double x=(glyph/64+.003)*.5,y=(glyph%64+.04)/64.;
-    const double u=x+.497,v=(glyph%64+span-.04)/64.;
+    // The atlas uses all 128 cells. A spacer samples just the top-left
+    // black texel instead of squeezing the grove label into the border.
+    const double x=glyph<0?.5/2048.:(glyph/64+.003)*.5,y=glyph<0?.5/4096.:(glyph%64+.04)/64.;
+    const double u=glyph<0?x:x+.497,v=glyph<0?y:(glyph%64+span-.04)/64.;
     const double z=.5*PanelHeight27-at,w=PanelWidth27*.5;
     const int k=pos.Num();
     pos.Append({FVector(0.,-w,z),FVector(0.,w,z),FVector(0.,w,z-height),FVector(0.,-w,z-height)});
@@ -139,8 +141,8 @@ void ALongqiXR::ProjectMenu27(){
  };
  if(topLevel)row(title,FColor::Green,header,4);
  else{
-    row(124,FColor::Blue,4.);
-    row(title,FColor::Green,11.8);row(124,FColor::Blue,2.2);
+    row(-1,FColor::Blue,4.);
+    row(title,FColor::Green,11.8);row(-1,FColor::Blue,2.2);
  }
  if(Page==3)for(int i=Row::Key1;i<=Row::Key7;++i)row(i,FColor::Blue,11.35);
  FirstChoice27=.5*PanelHeight27-at;
@@ -152,6 +154,6 @@ void ALongqiXR::ProjectMenu27(){
  }
  if(topLevel){row(Row::Focus27,FColor::Blue,foot);row(Row::Open27,FColor::Blue,foot);}
  else row(tip,FColor::Blue,foot);
- row(124,FColor::Blue,PanelHeight27-at);
+ row(-1,FColor::Blue,PanelHeight27-at);
  Panel->CreateMeshSection(0,pos,index,{},uv,whole,strip,{},color,{},false);
 }

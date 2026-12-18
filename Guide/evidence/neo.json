@@ -1,0 +1,10 @@
+{
+  "package": "com.longqi.jiuxiao.complete",
+  "version": "0.35",
+  "code": 35,
+  "input_files": 17904,
+  "far_files": 17482,
+  "input_sha256": "65eaf0c21fc284998c731c2608070842a7a6b8cbbfdd942fb54d0c9f63479995",
+  "apk_bytes": 1706271155,
+  "apk_sha256": "ed830534c25ede6ad34257747884f02e9b4d59cb1305b2a3f48053c1c3554ca1"
+}

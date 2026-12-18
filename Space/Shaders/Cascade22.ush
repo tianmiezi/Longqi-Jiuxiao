@@ -1,0 +1,36 @@
+// Relative optical thickness on ballistic streamlets or thermal plumes.
+float r=length(P-Eye)*.01;
+float u=frac(Data.x*.5)*2.;
+float v=Data.y;
+float w=smoothstep(.0,.29,u)*(1.-smoothstep(.71,1.,u));
+float phase=floor(Data.x*.5)*.314;
+[branch]if(Data.x>35.){
+ float2 stream=P.xy*float2(.012,.047);
+ float head=.51*stream.x+stream.y+.064*sin(1.12*v+phase);
+ // Low spatial frequencies stay coherent between neighbouring ropes.
+ float4 channels=Texture2DSample(Noise,NoiseSampler,float2(.287*head,.093*(v-T))+.044*phase);
+ float2 uv=float2(head+.056*channels.g+.087*sin(phase+v*1.37),.318*(v-T));
+ float4 threads=Texture2DSample(Noise,NoiseSampler,uv+phase);
+ float4 streak=Texture2DSample(Wave,WaveSampler,float2(3.36*uv.x+.14*threads.r,uv.y*.434)+phase*.443);
+ float4 beads=Texture2DSample(Wave,WaveSampler,float2(7.94*uv.x+.461*threads.b,uv.y*.91)+phase*.643);
+ float fall=smoothstep(.93,6.89,v);
+ float plume=smoothstep(.47,.86,threads.g+.387*streak.a+.143*beads.b);
+ float drop=saturate(.32+.31*streak.a+.42*threads.b-.34*beads.r);
+ float depth=saturate(.52*threads.g+.641*streak.b+.49*threads.a+.38*channels.b-.296);
+ float erosion=lerp(.39,1.3,smoothstep(.21,.79,.55*channels.g+.412*threads.r+.47*streak.a));
+ float veil=smoothstep(.119,.745,w+.611*fall*(drop-.62))*(1.-smoothstep(6.73,7.33,v));
+ float flume=.33+.614*depth+.171*streak.b;
+ float3 c=lerp(float3(.083,.242,.283),float3(.866,.969,1.),saturate(.21+flume*.76+.191*beads.g-.101*channels.g));
+ c*=.641+.321*Base.g+.213*plume;
+ float spindrift=plume*(.27+.73*fall);
+ float alpha=veil*saturate(Base.r*(.144+.749*flume)*erosion+.097*spindrift)*(1.-fall*.207);
+ c+=float3(.127,.146,.134)*spindrift;
+ return float4(c,alpha*smoothstep(1.4,7.9,r)*(1.-Zone.x));
+}
+float2 uv=float2(u+.07*sin(T*.43+v*4.3+phase),v-.117*T);
+float4 humidity=Texture2DSample(Noise,NoiseSampler,uv*.647+phase);
+float mask=smoothstep(.31,.763,.31*humidity.a+.72*humidity.g+.27*humidity.r);
+float d=saturate(1.-3.47*(u-.5)*(u-.5));
+float rise=smoothstep(.0,.185,v)*(1.-smoothstep(.235,1.,v));
+float alpha=d*d*rise*(.061+.317*mask)*(1.-Zone.x);
+return float4(Base*float3(.82,.919,1.),alpha*smoothstep(.55,5.1,r)*(1.-smoothstep(379.,743.,r)));
