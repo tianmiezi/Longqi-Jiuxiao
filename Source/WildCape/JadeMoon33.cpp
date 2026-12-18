@@ -77,22 +77,46 @@ struct FChunk {
     }
     void Tri(int a,int b,int c){Ind.Add(a);Ind.Add(b);Ind.Add(c);}
     void Ground(const FSite& src,int x0,int y0,int stride){
-        const int L=128/stride,w=L+1,base=Vert.Num();
-        for(int j=0;j<w;j++)for(int i=0;i<w;i++){
+        // The outer 64 samples are an extrapolation out to 200 km. Even
+        // a single coarse triangle there can bridge 100 km across the limb.
+        // End the rectangular mesh on its last *uniform* survey sample.
+        const bool mare=src.N==2177;
+        const int edge=mare?64:0;
+        const int x1=FMath::Min(x0+128,src.N-1-edge),y1=FMath::Min(y0+128,src.N-1-edge);
+        x0=FMath::Max(x0,edge);y0=FMath::Max(y0,edge);
+        const int w=(x1-x0)/stride+1,h=(y1-y0)/stride+1,base=Vert.Num();
+        for(int j=0;j<h;j++)for(int i=0;i<w;i++){
             const int x=x0+i*stride,y=y0+j*stride,k=x+y*src.N;
-            const FAlbedo& t=src.Pigment[k];
-            V(FVector(src.Axis[x],src.Axis[y],src.Z[k]),src.Normal(x,y,FMath::Max(1,stride/2)),
-              FColor(t.Grey,t.Glass,t.Ambient,src.Direct[k]),double(t.Eject)/255.);
+            FAlbedo t=src.Pigment[k];
+            uint8 direct=src.Direct[k];
+            FVector point(src.Axis[x],src.Axis[y],src.Z[k]);
+            FVector normal=src.Normal(x,y,FMath::Max(1,stride/2));
+            // Keep the full 60 km flying area intact. Turn down the last
+            // strip under the polar cap, without lighting its buried slope.
+            if(mare&&point.SizeSquared2D()>60400.*60400.){
+                constexpr double radius=2488200.;
+                const double r=point.Size2D(),fade=FMath::SmoothStep(60400.,63900.,r);
+                const double sag=FMath::Sqrt(radius*radius-r*r);
+                const double sink=FMath::SmoothStep(63800.,66400.,r);
+                point.Z=FMath::Lerp(point.Z,sag-radius+1110.,fade)-2400.*sink;
+                normal=FMath::Lerp(normal,FVector(point.X,point.Y,sag)/radius,fade).GetSafeNormal();
+                t.Grey=uint8(FMath::Lerp(double(t.Grey),99.,fade));
+                t.Glass=uint8(double(t.Glass)*(1.-fade));
+                t.Eject=uint8(double(t.Eject)*(1.-fade));
+                t.Ambient=uint8(FMath::Lerp(double(t.Ambient),239.,fade));
+                direct=uint8(FMath::Lerp(double(direct),255.,fade));
+            }
+            V(point,normal,FColor(t.Grey,t.Glass,t.Ambient,direct),double(t.Eject)/255.);
         }
-        for(int j=0;j<L;j++)for(int i=0;i<L;i++){
+        for(int j=0;j<h-1;j++)for(int i=0;i<w-1;i++){
             const int a=base+j*w+i;
             Tri(a,a+w,a+w+1);Tri(a,a+w+1,a+1);
         }
         // Use shallow edge skirts for joins between asynchronously
         // published levels. They do not affect collision or motion.
-        auto close=[&](int start,int inc){
+        auto close=[&](int start,int inc,int count){
             const int first=Vert.Num();
-            for(int i=0;i<w;i++){
+            for(int i=0;i<count;i++){
                 const int k=start+inc*i;
                 const FVector v=Vert[k]*.01;
                 const double depth=src.N==2049?4.+stride*4.2:47.+stride*48.;
@@ -101,7 +125,7 @@ struct FChunk {
                 if(i){Tri(k-inc,k,first+i);Tri(k-inc,first+i,first+i-1);}
             }
         };
-        close(base,1);close(base+L,w);close(base+w*w-1,-1);close(base+w*L,-w);
+        close(base,1,w);close(base+w-1,w,h);close(base+w*h-1,-1,w);close(base+w*(h-1),-w,h);
     }
     // Split only along a shared latitude, preserving edge normals. The
     // back of the disc is hidden by curvature on a low-altitude visit.
@@ -200,6 +224,10 @@ struct FGroup {
             int q=distance<size*.423?0:distance<size*1.24?1:distance<size*2.55?2:distance<size*5.11?3:distance<size*10.4?4:5;
             // A full survey directly under the player is never discarded.
             if(distance<92.)q=0;
+            if(Outer){
+                const double radial=span*FMath::Sqrt(FMath::Square(x-shift)+FMath::Square(y-shift));
+                if(radial>54500.&&radial<71600.)q=FMath::Min(q,4);
+            }
             const int old=Live.Step(k);
             if(Live.Cost>0&&q>0&&(1<<q)>old){
                 const double threshold=q==1?.423:q==2?1.24:q==3?2.55:q==4?5.11:10.4;
@@ -299,8 +327,13 @@ void FJadeScenery::DrawMoon33(const FVector& eye,const FVector& focus,double ela
         s.Horizon->SetVisibility(high);
         s.Rim->SetVisibility(!high);
     }
-    if(!s.Offset.Equals(LocalOffset,.001)){
+    if(!s.Started||!s.Offset.Equals(LocalOffset,.001)){
         s.Offset=LocalOffset;
+        if(auto* soil=s.Soil.Get()){
+            soil->SetVectorParameterValue(TEXT("Centre35"),Triplet(local*.01));
+            soil->SetVectorParameterValue(TEXT("East35"),Triplet(attitude.GetAxisX()));
+            soil->SetVectorParameterValue(TEXT("North35"),Triplet(attitude.GetAxisY()));
+        }
         if(JadeField::LunarApproach33){
             if(auto* sky=s.Sky.Get()){
                 sky->SetVectorParameterValue(TEXT("Bearing"),Triplet(attitude.RotateVector(Bearing)));

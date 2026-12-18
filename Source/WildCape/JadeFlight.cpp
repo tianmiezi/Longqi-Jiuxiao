@@ -252,6 +252,12 @@ void ALongqiXR::StepPortable(double dt){
        UE_LOG(LogTemp,Display,TEXT("XR_DEPART stop=%d location=%s surface=%.2f water=%.2f"),
           where,*start.ToString(),JadeField::Bed(start.X,start.Y),JadeField::Water(start.X,start.Y));
     }
+    // Explicit XR lab launch only. Begin over the same outer crater
+    // as the recorded downlook, without overriding the tracked eye pose.
+    if(RuntimeTest&&land.Moon33&&SpawnPoint==24&&FParse::Param(FCommandLine::Get(),TEXT("XRLimb35"))){
+       start=FVector(JadeField::LunarX-39982.,JadeField::LunarY+11646.,34877.);
+       yaw=-15.;
+    }
     double tip=Atlas?(Journey?-10.:0.):Journey?-14.:0.;
 #if WITH_EDITOR
     if(Checking&&Simulate&&Atlas){
@@ -373,6 +379,15 @@ void ALongqiXR::StepPortable(double dt){
  }
 #endif
  d.Ride.Guided22=Guided&&Journey;
+ if(RuntimeTest&&land.Moon33&&SpawnPoint==24&&FParse::Param(FCommandLine::Get(),TEXT("XRLimb35"))){
+    d.Speed=d.Desired=0.;
+    const double z=CheckFrame<109?34877.:CheckFrame<202?88780.:CheckFrame<305?233713.:415484.;
+    if(z!=d.Head.Z){d.Head.Z=z;d.Prime();}
+    if(CheckFrame==338)Snap(CheckFrame);
+    if(CheckFrame==86||CheckFrame==156||CheckFrame==273||CheckFrame==338)
+       UE_LOG(LogTemp,Display,TEXT("XR_LIMB35 f=%d altitude=%.1f view=%s"),CheckFrame,z,*Lens->GetComponentRotation().ToString());
+    d.Clock+=dt;d.SeatMotion(dt,Leisure||LowMotion22);d.Pose();return;
+ }
 #if WITH_EDITOR
  if(Checking&&Simulate&&land.Moon33&&FParse::Param(FCommandLine::Get(),TEXT("XRMoonRide33"))){
     command={};command.Grip27=CheckFrame>28;command.GripPace31=2;command.GripStart31=CheckFrame==29;

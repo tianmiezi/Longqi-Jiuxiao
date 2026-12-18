@@ -1,12 +1,35 @@
 // Colour / glass / micro-occlusion in vertex RGB, rock identifier and
 // secondary-ejecta concentration in the spare coordinate. Cross-scale grains.
-float3 P=Pt.xyz*.01;
+// The camera rebases on long ascents. Anchor both micro and macro relief
+// in the same lunar frame on either side of the survey boundary.
+float3 delta35=Pt.xyz*.01-Centre35;
+float3 up35=cross(East35,North35);
+float3 P=float3(dot(delta35,East35),dot(delta35,North35),dot(delta35,up35));
 float3 N=normalize(Normal33);
+float distanceM=length((Pt.xyz-Eye.xyz)*.01);
+float radius35=length(P.xy);
+float limb35=smoothstep(43500.,62800.,radius35);
+float far35=smoothstep(40000.,132000.,distanceM);
+float3 sphere35=normalize(P+float3(0.,0.,2488200.));
+float3 radial35=East35*sphere35.x+North35*sphere35.y+up35*sphere35.z;
+// Physical crater scales replace the streaks from elongated polar facets.
+// The common relief crosses both meshes, including oblique approach views.
+float2 chart35=P.xy+float2(.23,-.17)*P.z;
+float2 rot35=float2(dot(chart35,float2(.8,.6)),dot(chart35,float2(-.6,.8)));
+float3 soil35=Texture2DSample(Dust,DustSampler,chart35/488000.).rgb-.5;
+float3 main35=Texture2DSample(Bowl,BowlSampler,rot35/329600.+.056*soil35.xy).rgb-.5;
+float3 pits35=Texture2DSample(Bowl,BowlSampler,chart35/79700.+.12*main35.xy).rgb-.5;
+float3 basin35=Texture2DSample(Bowl,BowlSampler,chart35/1476000.+.041*soil35.xy).rgb-.5;
+float2 r35=float2(.8*main35.x-.6*main35.y,.6*main35.x+.8*main35.y);
+float2 slope35=r35*.52+pits35.xy*.68+basin35.xy*.46;
+float3 relief35=East35*slope35.x+North35*slope35.y;
+float detail35=lerp(.3,1.,max(limb35,far35));
+float backdrop35=max(limb35,far35*.89);
+N=normalize(lerp(N,radial35,.94*backdrop35)-detail35*(relief35-dot(relief35,radial35)*radial35));
 float rock=.0;
-float glass=saturate(Co.g*1.12);
-float sediment=Co.r;
-float rubble=Flags.y;
-float distanceM=length(P-Eye.xyz*.01);
+float glass=saturate(Co.g*1.12)*(1.-backdrop35);
+float sediment=lerp(Co.r,.412,backdrop35*.91);
+float rubble=Flags.y*(1.-backdrop35);
 // Meter-scale relief is entirely filtered texture data. Blend the two
 // projected fields by low-frequency noise instead of repeating a grid.
 float3 w=pow(abs(N),4.);
@@ -42,12 +65,14 @@ float3 micro=grad-dot(grad,N)*N;
 float3 Norm=normalize(N-micro*(.722+.27*rock+.12*rubble)*(1.-.78*glass));
 float value=.59+(sediment-.42)*.76+.099*rubble+.47*grain.z+.42*stones.z+.42*plain.z+.27*hills.z;
 value+=.58*apron+.47*floorbed.b+.407*highland.b;
+value+=detail35*dot(float3(main35.b,pits35.b,basin35.b),float3(.37,.48,.35))+.26*soil35.z;
 float edge=1.-saturate(N.z);
 float terrain=lerp(.165,.127,edge);
 float3 basalt=lerp(float3(.83,.88,.975),float3(1.055,.981,.912),saturate(.43+sediment*.47+plain.z+.29*hills.z));
 float3 regolith=basalt*clamp(value,.15,1.22)*terrain;
 regolith=lerp(regolith,regolith*(.66+.29*abs(dot(N,normalize(float3(.31,-.63,.76))))),rock);
-float occlusion=lerp(.45,1.,Co.b);
+float occlusion=lerp(.45,1.,lerp(Co.b,.952,backdrop35));
+float lit35=lerp(saturate(Visibility),1.,backdrop35);
 float3 colour=lerp(regolith,float3(.011,.016,.024)*(.95+.51*grain.z+.44*plain.z),glass*.91);
 float Rough=lerp(.927-rock*.156-.068*grain.z,.39+.14*stones.z,glass);
 
@@ -62,9 +87,9 @@ float3 view=normalize(Eye.xyz-Pt.xyz);
 float NoL=saturate(dot(Norm,key));
 float spec=pow(saturate(dot(reflect(-key,Norm),view)),lerp(56.,8.,Rough));
 float backscatter=.89+.19*pow(saturate(dot(key,view)),6.);
-float3 irradiance=float3(1.,.966,.927)*56200.*saturate(Visibility)*NoL;
+float3 irradiance=float3(1.,.966,.927)*56200.*lit35*NoL;
 float3 cool=float3(.56,.747,1.)*4450.*saturate(dot(Norm,normalize(float3(.444,.332,.83))));
 float3 flux=(irradiance*backscatter+cool)*max(.001,colour*occlusion)*.31831+Fill;
-flux+=saturate(Visibility)*spec*(44.+980.*glass);
+flux+=lit35*spec*(44.+980.*glass);
 float3 rad=max(0.,flux)*.000183;
 return saturate((rad*(2.51*rad+.03))/(rad*(2.43*rad+.59)+.14));

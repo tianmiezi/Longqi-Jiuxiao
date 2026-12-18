@@ -389,7 +389,8 @@ void ALongqiXR::MountAfterFlight(){
  const FVector centre=dragon.Portable?dragon.Head-JadeField::DrawOrigin(dragon.Head):dragon.Head;
  FVector eye=centre+(riding?s.Eye:course.RotateVector(dragon.RiderEye()));
  if(dragon.CourtClear32&&eye.Z< -28.)dragon.CourtClear32(eye,1.5);
- Seat->SetRelativeLocationAndRotation(eye*100.,course);
+ const bool lunarLab=RuntimeTest&&SpawnPoint==24&&JadeField::Lunar()&&FParse::Param(FCommandLine::Get(),TEXT("XRLimb35"));
+ Seat->SetRelativeLocationAndRotation(eye*100.,lunarLab?FRotator(-54.,course.Yaw+82.,0.):course);
  if(Crown&&Crown->IsVisible())Crown->SetWorldLocationAndRotation((centre+(riding?s.Nose:FVector::ZeroVector))*100.,riding?s.Skull:course.Quaternion());
  if(riding&&Crown&&!HiddenSkull22.IsEmpty()&&Crown->IsVisible()){
     const auto local=Crown->GetComponentTransform().InverseTransformPosition(Lens->GetComponentLocation())/(100.*dragon.BodyScale);
