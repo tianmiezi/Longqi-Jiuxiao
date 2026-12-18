@@ -4,10 +4,10 @@
 
 ## 实机操作演示
 
-| [手势操作 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) | [手柄操作 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) |
+| [手柄操作 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) | [手势操作 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) |
 | :--- | :--- |
-| [![手势飞行，从湖底跃出水面，越过山脊，俯望云海](media/flight-hands.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) | [![手柄飞行，穿过云层，潜入海中，飞越冰川](media/flight-pad.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) |
-| 双手半握龙角，同抬或同压控制升降。压低一侧转弯，前推加速，后收减速。 | 倾转手腕或拨动摇杆改变方向，扣下扳机加速。按 A 或 X 校准，按 B 或 Y 打开菜单。 |
+| [![手柄飞行，从湖底跃出水面，越过山脊，俯望云海](media/flight-pad.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) | [![手势飞行，双手握角穿云、飞越冰川、潜入海中](media/flight-hands.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) |
+| 倾转手腕或拨动摇杆改变方向，扣下扳机加速。按 A 或 X 校准，按 B 或 Y 打开菜单。 | 双手半握龙角，压低一侧转弯，双手同抬或同压控制升降。前推加速，后收减速。 |
 
 两段均为头显内的第一人称录屏。点击画面下载带声音的完整演示，也可以查看[视频分段说明](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-gameplay)。
 

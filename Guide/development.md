@@ -1,6 +1,6 @@
 # 《与龙游》开发纪实
 
-[手势操作演示 · 7 分 36 秒](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4)　·　[手柄操作演示 · 6 分 15 秒](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4)　·　[自研工具包](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Tools.zip)
+[手柄操作演示 · 7 分 36 秒](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4)　·　[手势操作演示 · 6 分 15 秒](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4)　·　[自研工具包](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Tools.zip)
 
 ## 摘要
 
@@ -232,6 +232,8 @@
 
 ## 飞行建议
 
-建议先用手柄飞行一段时间，熟悉转向、升降和调速后，再切换至手势控制。双肩自然下沉，双肘弯曲约 90°，小臂向前平伸，双手半握龙角。
+第一次玩，建议先用手柄飞一会儿。等转弯、升降、加减速都顺手了，再换手势试试。
 
-手势飞行的沉浸感更强。若感觉速度偏慢，可在「设置」中逐档调高手势飞行速度。高速飞行更容易引起眩晕，建议从低速开始，感到不适时暂停。
+肩膀放松，别耸着。手肘弯到差不多 90°，小臂往前平伸，两手像握着一对龙角那样轻轻合拢就行。
+
+用手势飞，沉浸感会强很多。嫌慢的话，可以去「设置」里把手势速度调快一档。别急着拉满，飞太快容易晕 3D。觉得不舒服就停下来歇一会儿。

@@ -1,6 +1,6 @@
 # 与龙游 · 开发文档
 
-[手势演示 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4)　·　[手柄演示 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4)　·　[开发纪实](development.md)
+[手柄演示 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4)　·　[手势演示 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4)　·　[开发纪实](development.md)
 
 | 分类 | 文档 |
 | --- | --- |
