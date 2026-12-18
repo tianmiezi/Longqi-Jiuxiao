@@ -25,6 +25,7 @@ try {
   if(!$file.StartsWith($dest+[IO.Path]::DirectorySeparatorChar,[System.StringComparison]::OrdinalIgnoreCase)){throw 'Invalid archive entry'}
   [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file))
   if(Test-Path -LiteralPath $file){
+    if($name -eq 'Source/PICOOpenXRHMD/Private/PICO_HMD.cpp' -and (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -eq '5A8EDD8D8CCF2E43971A096CFA7CFA5920E6E3AD0D2F4685964C8ACAD3C03980'){++$count;continue}
     $sha=[Security.Cryptography.SHA256]::Create()
     $src=$entry.Open()
     try{$original=[BitConverter]::ToString($sha.ComputeHash($src)).Replace('-','')}finally{$src.Dispose();$sha.Dispose()}
@@ -34,4 +35,5 @@ try {
  }
 }finally{$archiveFile.Dispose()}
 if($count -lt 220 -or !(Test-Path -LiteralPath "$dest/Source/ThirdParty/PICOOpenXRLoader/libs/arm64-v8a/libopenxr_loader_pico.so")){throw 'Incomplete SDK'}
+& "$PSScriptRoot/NeoFormat30.ps1" -PluginDir $dest
 "Official PICOOpenXR 6.0.0 for UE 5.7. Verified and restored $count files."

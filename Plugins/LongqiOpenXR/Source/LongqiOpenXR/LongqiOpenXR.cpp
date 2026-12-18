@@ -14,6 +14,19 @@
 namespace LongqiNeoLimits {
  static PFN_xrGetInstanceProcAddr NextGetProc=nullptr;
  static PFN_xrEnumerateInstanceExtensionProperties NextEnumerate=nullptr;
+ // Log only allocation at initialization or resize. No per-frame callbacks here.
+ static PFN_xrCreateSwapchain NextCreateChain=nullptr;
+ static XRAPI_ATTR XrResult XRAPI_CALL CreateChain(XrSession session,const XrSwapchainCreateInfo* info,XrSwapchain* handle){
+    if(!NextCreateChain)return XR_ERROR_FUNCTION_UNSUPPORTED;
+    const XrResult result=NextCreateChain(session,info,handle);
+    if(info){
+       const auto* extension=static_cast<const XrBaseInStructure*>(info->next);
+       UE_LOG(LogTemp,Display,TEXT("XR_CHAIN30 format=%lld size=%ux%u array=%u samples=%u use=0x%llx next=%d result=%d"),
+          (long long)info->format,info->width,info->height,info->arraySize,info->sampleCount,
+          (unsigned long long)info->usageFlags,extension?int(extension->type):0,int(result));
+    }
+    return result;
+ }
  static bool Unused(const ANSICHAR* name){
     return FCStringAnsi::Strcmp(name,"XR_EXT_frame_synthesis")==0 ||
            FCStringAnsi::Strcmp(name,"XR_FB_space_warp")==0;
@@ -50,6 +63,10 @@ namespace LongqiNeoLimits {
     if(XR_SUCCEEDED(status)&&fn&&*fn&&name&&FCStringAnsi::Strcmp(name,"xrEnumerateInstanceExtensionProperties")==0){
        NextEnumerate=reinterpret_cast<PFN_xrEnumerateInstanceExtensionProperties>(*fn);
        *fn=reinterpret_cast<PFN_xrVoidFunction>(&Enumerate);
+    }
+    if(XR_SUCCEEDED(status)&&fn&&*fn&&name&&FCStringAnsi::Strcmp(name,"xrCreateSwapchain")==0){
+       NextCreateChain=reinterpret_cast<PFN_xrCreateSwapchain>(*fn);
+       *fn=reinterpret_cast<PFN_xrVoidFunction>(&CreateChain);
     }
     return status;
  }
