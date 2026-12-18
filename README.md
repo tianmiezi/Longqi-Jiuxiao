@@ -6,10 +6,10 @@
 
 ## 实机操作演示
 
-| [手势操作 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) | [手柄操作 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) |
+| [手柄操作 · 07:36](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) | [手势操作 · 06:15](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) |
 | :--- | :--- |
-| [![手势飞行，从湖底跃出水面，越过山脊，俯望云海](Guide/media/flight-hands.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) | [![手柄飞行，穿过云层，潜入海中，飞越冰川](Guide/media/flight-pad.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) |
-| 双手半握龙角，同抬或同压控制升降。压低一侧转弯，前推加速，后收减速。 | 倾转手腕或拨动摇杆改变方向，扣下扳机加速。按 A 或 X 校准，按 B 或 Y 打开菜单。 |
+| [![手柄飞行，从湖底跃出水面，越过山脊，俯望云海](Guide/media/flight-pad.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Controllers.mp4) | [![手势飞行，双手握角穿云、飞越冰川、潜入海中](Guide/media/flight-hands.webp)](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-gameplay/YuLongYou-Hands.mp4) |
+| 倾转手腕或拨动摇杆改变方向，扣下扳机加速。按 A 或 X 校准，按 B 或 Y 打开菜单。 | 双手半握龙角，压低一侧转弯，双手同抬或同压控制升降。前推加速，后收减速。 |
 
 两段均为头显内的第一人称录屏。点击画面下载带声音的完整演示，也可以查看[视频分段说明](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-gameplay)。
 
@@ -51,6 +51,8 @@ Android ARM64 · Vulkan · Unreal Engine 5.7.4 · PICO OpenXR 6.0.0。两个版�
 
 ## 飞行建议
 
-建议先用手柄飞行一段时间，熟悉转向、升降和调速后，再切换至手势控制。双肩自然下沉，双肘弯曲约 90°，小臂向前平伸，双手半握龙角。
+第一次玩，建议先用手柄飞一会儿。等转弯、升降、加减速都顺手了，再换手势试试。
 
-手势飞行的沉浸感更强。若感觉速度偏慢，可在「设置」中逐档调高手势飞行速度。高速飞行更容易引起眩晕，建议从低速开始，感到不适时暂停。
+肩膀放松，别耸着。手肘弯到差不多 90°，小臂往前平伸，两手像握着一对龙角那样轻轻合拢就行。
+
+用手势飞，沉浸感会强很多。嫌慢的话，可以去「设置」里把手势速度调快一档。别急着拉满，飞太快容易晕 3D。觉得不舒服就停下来歇一会儿。
