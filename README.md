@@ -1,5 +1,13 @@
 # 与龙游
 
+## 下载游戏 · PICO 一体机
+
+**[PICO Space Pro　下载 APK ↓](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/Longqi-Space-1.0.25-arm64.apk)**　1.0.25 · 1.85 GB
+
+**[PICO Neo3　下载 APK ↓](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/Longqi-Complete-arm64.apk)**　0.35 · 1.71 GB
+
+按头显型号选择一个安装包，游戏资源已内置。[安装与操作](#安装与操作) · [发行页](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/tag/yulongyou-neo-0.35-space-1.0.25) · [校验文件](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/SHA256SUMS.txt)
+
 《与龙游》以东方龙的第一人称视角呈现漫游天地之乐。玩家通过双手握角控制飞行，视线与航向相互独立。游戏支持单人离线游玩、自由飞行和自动导览。
 
 [开发纪实与模型对照](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/development.md) · [自研工具](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Tools.zip) · [游戏原图](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/YuLongYou-Images.zip)
@@ -27,7 +35,7 @@
 | PICO Space Pro | [space-pro](https://github.com/tianmiezi/Longqi-Jiuxiao/tree/space-pro) | 1.0.25 | [下载](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/Longqi-Space-1.0.25-arm64.apk) |
 | PICO Neo3 | [main](https://github.com/tianmiezi/Longqi-Jiuxiao/tree/main) | 0.35 | [下载](https://github.com/tianmiezi/Longqi-Jiuxiao/releases/download/yulongyou-neo-0.35-space-1.0.25/Longqi-Complete-arm64.apk) |
 
-按设备选择一个 APK 安装，资源已内置。使用裸手操作前，请在头显中开启手部追踪。
+使用裸手操作前，请在头显中开启手部追踪。
 
 Android ARM64 · Vulkan · Unreal Engine 5.7.4 · PICO OpenXR 6.0.0。两个版本均为开发构建，尚未完成最终包的头显实测。
 
@@ -54,3 +62,11 @@ Android ARM64 · Vulkan · Unreal Engine 5.7.4 · PICO OpenXR 6.0.0。两个版�
 肩膀放松，别耸着。手肘弯到差不多 90°，小臂往前平伸，两手像握着一对龙角那样轻轻合拢就行。
 
 用手势飞，沉浸感会强很多。嫌慢的话，可以去「设置」里把手势速度调快一档。别急着拉满，飞太快容易晕 3D。觉得不舒服就停下来歇一会儿。
+
+## 版权与使用
+
+© 2026 《与龙游》项目作者。欢迎下载 APK，在个人头显上安装体验。
+
+本项目保留原创代码、美术、音频及其他原创内容的相关权利。仓库公开展示不代表授予开源许可、商业使用或再分发许可。法律另有规定、GitHub 服务条款允许的使用，以及已授予 PICO 的权利不受影响。
+
+第三方内容和依赖遵循各自的许可与署名要求，详见[资料与来源](https://github.com/tianmiezi/Longqi-Jiuxiao/blob/space-pro/Guide/sources.md)。
